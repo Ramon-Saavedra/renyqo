@@ -27,13 +27,15 @@
     "zod": "^4.6.6"
   },
   "overrides": {
-    "minimatch": "10.2.6",
+    "minimatch": "11.0.12",
     "postcss": "8.5.26",
     "sharp": "0.35.5",
     "js-yaml": "4.3.2",
     "vite": ">=8.3.5",
-    "@vitest/mocker": "4.1.11",
-    "browserslist": "4.28.8"
+    "@vitest/mocker": "4.1.12",
+    "browserslist": "4.28.8",
+    "cross-spawn": "7.1.2",
+    "ws": "8.23.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -53,6 +55,6 @@
     "prettier": "3.8.3",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.12"
   }
 }

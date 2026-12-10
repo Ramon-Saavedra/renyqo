@@ -36,5 +36,13 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    ".tmp",
+    ".tmp-claude-design",
+    ".opencode",
+    ".claude",
+    ".cursor",
+    ".next/dev/types"
+  ]
 }
