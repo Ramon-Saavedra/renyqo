@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCompleteConversation } from "../../api/conversation";
@@ -178,7 +178,9 @@ describe("ApplicationWorkspace mobile chat", () => {
     expect(await screen.findByText("Letzte Nachricht")).toBeInstanceOf(
       HTMLElement,
     );
-    expect(log.scrollTop).toBe(1000);
+    await waitFor(() => {
+      expect(log.scrollTop).toBe(1000);
+    });
     expect(
       screen.getByRole("textbox", { name: "Antwort an den Anbieter" }),
     ).toBeInstanceOf(HTMLElement);
