@@ -131,6 +131,19 @@ describe("applicant route proxy", () => {
     expect(response.status).toBe(503);
   });
 
+  it("redirects a provider who must select a workspace away from applicant routes", async () => {
+    fetchMock
+      .mockResolvedValueOnce(userResponse("provider"))
+      .mockResolvedValueOnce(onboardingResponse("select_workspace"));
+
+    const response = await proxy(
+      createRequest("/applicant/profile", "session=provider"),
+    );
+
+    expect(response.status).toBe(307);
+    expect(getRedirectPath(response)).toBe("/provider/dashboard");
+  });
+
   it.each(["create_first_listing", "dashboard"])(
     "redirects provider from /applicant/profile to provider flow for nextStep=%s",
     async (nextStep) => {
@@ -272,6 +285,55 @@ describe("provider route proxy", () => {
     },
   );
 
+  it("lets a provider who must select a workspace open the dashboard without returning to login", async () => {
+    fetchMock.mockResolvedValueOnce(onboardingResponse("select_workspace"));
+
+    const login = await proxy(createRequest("/login", "session=provider"));
+
+    expect(login.status).toBe(307);
+    expect(getRedirectPath(login)).toBe("/provider/dashboard");
+
+    fetchMock.mockResolvedValueOnce(onboardingResponse("select_workspace"));
+    const dashboard = await proxy(
+      createRequest("/provider/dashboard", "session=provider"),
+    );
+
+    expect(dashboard.status).toBe(200);
+    expect(dashboard.headers.get("x-middleware-next")).toBe("1");
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      expect.stringContaining("/api/v1/me/onboarding-state"),
+      expect.objectContaining({
+        headers: { cookie: "session=provider" },
+      }),
+    );
+    expect(
+      (fetchMock.mock.lastCall?.[1] as RequestInit).headers,
+    ).not.toHaveProperty("x-workspace-id");
+  });
+
+  it("lets a provider who must select a workspace open listing creation without a redirect cycle", async () => {
+    fetchMock.mockResolvedValueOnce(onboardingResponse("select_workspace"));
+
+    const response = await proxy(
+      createRequest("/provider/listings/new", "session=provider"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(getRedirectPath(response)).toBeNull();
+  });
+
+  it("still sends applicants away from provider routes when a workspace is required", async () => {
+    fetchMock.mockResolvedValueOnce(onboardingResponse("browse_listings"));
+
+    const response = await proxy(
+      createRequest("/provider/listings/new", "session=applicant"),
+    );
+
+    expect(response.status).toBe(307);
+    expect(getRedirectPath(response)).toBe("/listings");
+  });
+
   it.each(["create_first_listing", "dashboard"])(
     "allows providers to access routes for nextStep=%s",
     async (nextStep) => {
@@ -305,6 +367,7 @@ describe("provider route proxy", () => {
     ["browse_listings", "/listings"],
     ["create_first_listing", "/provider/get-started"],
     ["dashboard", "/provider/dashboard"],
+    ["select_workspace", "/provider/dashboard"],
   ])(
     "redirects authenticated users from login for nextStep=%s",
     async (nextStep, target) => {
