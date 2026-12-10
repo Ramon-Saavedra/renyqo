@@ -5,4 +5,8 @@ next-env.d.ts
 node_modules
 out
 package-lock.json
+.tmp
+.tmp-claude-design
+.opencode
 .claude
+.cursor
