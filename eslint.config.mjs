@@ -33,6 +33,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local agent and temporary artifacts:
+    ".tmp/**",
+    ".tmp-claude-design/**",
+    ".opencode/**",
+    ".claude/**",
+    ".cursor/**",
   ]),
   eslintConfigPrettier,
 ]);
