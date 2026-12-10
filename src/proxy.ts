@@ -10,6 +10,7 @@ import type { UserRole } from "@/lib/api/auth";
 const PROVIDER_STEPS: ReadonlySet<OnboardingNextStep> = new Set([
   "create_first_listing",
   "dashboard",
+  "select_workspace",
 ]);
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
