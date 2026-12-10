@@ -5,11 +5,7 @@ import { documentAttentionTypeLabel } from "./document-labels";
 import type { ApplicationAttentionSummary, AttentionTotals } from "./types";
 
 export type AttentionChipKind =
-  | "pending"
-  | "messages"
-  | "documentUpload"
-  | "documentReview"
-  | "viewing";
+  "pending" | "messages" | "documentUpload" | "documentReview" | "viewing";
 
 export interface AttentionChipModel {
   readonly kind: AttentionChipKind;

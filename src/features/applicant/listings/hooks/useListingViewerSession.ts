@@ -5,11 +5,7 @@ import type { SafeUser } from "@/lib/api/auth";
 import { useCurrentUser } from "@/lib/api/use-current-user";
 
 export type ListingViewerSessionStatus =
-  | "loading"
-  | "anonymous"
-  | "applicant"
-  | "other"
-  | "error";
+  "loading" | "anonymous" | "applicant" | "other" | "error";
 
 export function resolveListingViewerSession(
   user: SafeUser | null,

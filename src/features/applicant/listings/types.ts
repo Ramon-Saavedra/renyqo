@@ -7,10 +7,7 @@ import type {
 } from "@/lib/api/listings";
 
 export type ProfileMatchResult =
-  | "match"
-  | "no-match"
-  | "incomplete"
-  | "unknown";
+  "match" | "no-match" | "incomplete" | "unknown";
 
 export type ApplicantPetPolicy = "ALLOWED" | "BY_ARRANGEMENT" | "NOT_ALLOWED";
 
@@ -19,15 +16,10 @@ export type SortKey = "newest" | "price-asc" | "price-desc" | "area-desc";
 export type FilterKey = "coldRent" | "rooms" | "livingArea" | "availableFrom";
 
 export type ListingApplicationStatus =
-  | "ACTIVE"
-  | "WAITING"
-  | "REJECTED"
-  | "ACCEPTED";
+  "ACTIVE" | "WAITING" | "REJECTED" | "ACCEPTED";
 
 export type ListingApplicationPublicReason =
-  | "NOT_SELECTED"
-  | "PROFILE_NO_LONGER_ELIGIBLE"
-  | "LISTING_RENTED";
+  "NOT_SELECTED" | "PROFILE_NO_LONGER_ELIGIBLE" | "LISTING_RENTED";
 
 export interface PublicListing {
   readonly id: string;

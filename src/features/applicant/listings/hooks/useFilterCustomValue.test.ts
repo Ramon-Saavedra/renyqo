@@ -57,8 +57,7 @@ describe("useFilterCustomValue", () => {
 
     onChange.mockClear();
     let invalidResult:
-      | ReturnType<(typeof result.current)["commit"]>
-      | undefined;
+      ReturnType<(typeof result.current)["commit"]> | undefined;
     act(() => {
       result.current.selectCustom();
       result.current.setDraft("0");

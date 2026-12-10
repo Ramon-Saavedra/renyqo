@@ -13,11 +13,7 @@ export type ViewingSide = "applicant" | "provider";
 export type ViewingSnapshotSource = "workspace" | "workflow";
 
 export type ViewingSnapshotStatus =
-  | "idle"
-  | "loading"
-  | "ready"
-  | "error"
-  | "not-found";
+  "idle" | "loading" | "ready" | "error" | "not-found";
 
 export interface ViewingSnapshotState {
   readonly status: ViewingSnapshotStatus;

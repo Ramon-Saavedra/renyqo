@@ -103,9 +103,7 @@ export function toPayload(
 }
 
 export type ApplicantIntroductionValidationError =
-  | "required"
-  | "tooLong"
-  | "invalid";
+  "required" | "tooLong" | "invalid";
 
 export function getApplicantIntroductionValidationError(
   error: unknown,

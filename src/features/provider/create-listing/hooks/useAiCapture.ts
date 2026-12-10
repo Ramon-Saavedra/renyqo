@@ -29,11 +29,7 @@ import {
 
 export type AiCaptureMode = "pdf" | "text" | "voice";
 export type AiCaptureStage =
-  | "input"
-  | "processing"
-  | "result"
-  | "applied"
-  | "error";
+  "input" | "processing" | "result" | "applied" | "error";
 export type AiCaptureErrorKind =
   | "invalid"
   | "rateLimit"

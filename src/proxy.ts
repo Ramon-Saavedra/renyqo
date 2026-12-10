@@ -29,9 +29,7 @@ function fetchWithTimeout(
 }
 
 type RoleResult =
-  | { role: UserRole }
-  | { unauthenticated: true }
-  | { error: true };
+  { role: UserRole } | { unauthenticated: true } | { error: true };
 
 async function fetchUserRole(cookie: string): Promise<RoleResult> {
   let res: globalThis.Response;

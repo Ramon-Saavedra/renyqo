@@ -1,11 +1,7 @@
 import { cn } from "@/lib/utils/cn";
 
 export type MatchBadgeTone =
-  | "new"
-  | "match"
-  | "no-match"
-  | "incomplete"
-  | "not-selected";
+  "new" | "match" | "no-match" | "incomplete" | "not-selected";
 
 export type MatchBadgeSize = "sm" | "md";
 

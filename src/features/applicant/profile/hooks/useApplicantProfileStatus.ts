@@ -8,10 +8,7 @@ import { getApplicantProfile } from "../api/applicant-profile";
 import type { ApplicantProfileDraft } from "../utils/profile-validation";
 
 export type ApplicantProfileStatus =
-  | "loading"
-  | "missing"
-  | "exists"
-  | "unavailable";
+  "loading" | "missing" | "exists" | "unavailable";
 
 const applicantProfileCache = createOnceCache<ApplicantProfileDraft | null>(
   getApplicantProfile,

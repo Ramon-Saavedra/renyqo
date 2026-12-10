@@ -2,19 +2,10 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils/cn";
 
 export type ButtonVariant =
-  | "primary"
-  | "outline"
-  | "ghost"
-  | "danger"
-  | "dangerGhost";
+  "primary" | "outline" | "ghost" | "danger" | "dangerGhost";
 
 export type ButtonSize =
-  | "md"
-  | "sm"
-  | "icon-2xs"
-  | "icon-xs"
-  | "icon-sm"
-  | "icon-md";
+  "md" | "sm" | "icon-2xs" | "icon-xs" | "icon-sm" | "icon-md";
 
 const BASE_CLASS =
   "inline-flex items-center cursor-pointer focus-visible:outline-none focus-visible:shadow-focus disabled:cursor-not-allowed disabled:opacity-50";
