@@ -56,9 +56,7 @@ export type WaitingCountState =
   | { readonly status: "error" };
 
 export type ExitedApplicantVisualState =
-  | "withdrawn"
-  | "provider_discarded"
-  | "system_removed";
+  "withdrawn" | "provider_discarded" | "system_removed";
 
 export interface ExitedApplicant {
   readonly id: string;

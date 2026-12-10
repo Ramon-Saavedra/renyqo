@@ -156,8 +156,7 @@ describe("useExitedApplications", () => {
 
   it("ignores stale responses after the selected listing changes", async () => {
     let resolveFirst:
-      | ((value: ProviderExitedApplicationsResponse) => void)
-      | undefined;
+      ((value: ProviderExitedApplicationsResponse) => void) | undefined;
     const firstRequest = new Promise<ProviderExitedApplicationsResponse>(
       (resolve) => {
         resolveFirst = resolve;
@@ -335,8 +334,7 @@ describe("useExitedApplications", () => {
 
   it("ignores an older refresh after restoration when the authoritative refresh fails", async () => {
     let resolveOlderRefresh:
-      | ((value: ProviderExitedApplicationsResponse) => void)
-      | undefined;
+      ((value: ProviderExitedApplicationsResponse) => void) | undefined;
     let rejectAuthoritativeRefresh: ((reason: Error) => void) | undefined;
     const olderRefresh = new Promise<ProviderExitedApplicationsResponse>(
       (resolve) => {
@@ -424,8 +422,7 @@ describe("useExitedApplications", () => {
 
   it("shows a restored exit again when the post-restore refresh still includes it", async () => {
     let resolveStaleRefresh:
-      | ((value: ProviderExitedApplicationsResponse) => void)
-      | undefined;
+      ((value: ProviderExitedApplicationsResponse) => void) | undefined;
     const staleRefresh = new Promise<ProviderExitedApplicationsResponse>(
       (resolve) => {
         resolveStaleRefresh = resolve;

@@ -19,10 +19,7 @@ interface ListingReportDialogProps {
   pending: boolean;
   error: string | null;
   validationCode:
-    | "detail-required"
-    | "detail-too-long"
-    | "reason-required"
-    | null;
+    "detail-required" | "detail-too-long" | "reason-required" | null;
   onClose: () => void;
   onSubmit: (reason: ListingReportReason | null, detail: string) => void;
   onReasonSelected: () => void;

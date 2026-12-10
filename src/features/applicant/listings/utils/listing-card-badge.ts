@@ -14,11 +14,7 @@ export type ListingProcessState =
   | "none";
 
 export type ListingCompatibilityState =
-  | "match"
-  | "no-match"
-  | "incomplete"
-  | "unknown"
-  | "hidden";
+  "match" | "no-match" | "incomplete" | "unknown" | "hidden";
 
 export interface ListingApplicationUi {
   readonly process: ListingProcessState;

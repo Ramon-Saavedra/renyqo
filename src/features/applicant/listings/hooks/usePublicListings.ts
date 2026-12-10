@@ -14,11 +14,7 @@ import type {
 import { normalizeListingsSearchQuery } from "../utils/listings-search-params";
 
 export type ListingsFetchStatus =
-  | "idle"
-  | "loading-page"
-  | "loading-more"
-  | "error-page"
-  | "error-more";
+  "idle" | "loading-page" | "loading-more" | "error-page" | "error-more";
 
 export interface UsePublicListingsResult {
   readonly listings: readonly PublicListing[];

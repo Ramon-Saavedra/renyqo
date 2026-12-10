@@ -49,9 +49,7 @@ export function buildMessageTimeline(
 export type ConversationNotice = "repliesDisabled" | "closed";
 export function conversationNotice(conversation: {
   readonly sendBlockReason:
-    | "LIFECYCLE_READ_ONLY"
-    | "APPLICANT_REPLIES_DISABLED"
-    | null;
+    "LIFECYCLE_READ_ONLY" | "APPLICANT_REPLIES_DISABLED" | null;
 }): ConversationNotice {
   return conversation.sendBlockReason === "LIFECYCLE_READ_ONLY"
     ? "closed"

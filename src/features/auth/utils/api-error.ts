@@ -1,12 +1,7 @@
 import { ApiError } from "@/lib/api/client";
 
 export type AuthErrorCategory =
-  | "cancelled"
-  | "invalid"
-  | "network"
-  | "server"
-  | "timeout"
-  | "unexpected";
+  "cancelled" | "invalid" | "network" | "server" | "timeout" | "unexpected";
 
 export function resolveAuthErrorCategory(error: unknown): AuthErrorCategory {
   if (!(error instanceof ApiError)) return "unexpected";

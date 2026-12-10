@@ -12,12 +12,7 @@ import {
 } from "../api/documents";
 
 export type UploadFailure =
-  | "type"
-  | "size"
-  | "empty"
-  | "rejected"
-  | "conflict"
-  | "failed";
+  "type" | "size" | "empty" | "rejected" | "conflict" | "failed";
 
 export interface DocumentTransfers {
   readonly bindInput: (element: HTMLInputElement | null) => void;

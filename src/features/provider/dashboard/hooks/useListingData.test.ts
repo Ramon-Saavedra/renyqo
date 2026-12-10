@@ -209,8 +209,7 @@ describe("useListingData", () => {
 
   it("marks a silent refresh until the current response arrives", async () => {
     let resolveRefresh:
-      | ((value: { data: SampleData; hasError: boolean }) => void)
-      | undefined;
+      ((value: { data: SampleData; hasError: boolean }) => void) | undefined;
     const refreshRequest = new Promise<{
       data: SampleData;
       hasError: boolean;
@@ -252,8 +251,7 @@ describe("useListingData", () => {
 
   it("ignores stale responses after the listing changes", async () => {
     let resolveFirst:
-      | ((value: { data: SampleData; hasError: boolean }) => void)
-      | undefined;
+      ((value: { data: SampleData; hasError: boolean }) => void) | undefined;
     const firstRequest = new Promise<{ data: SampleData; hasError: boolean }>(
       (resolve) => {
         resolveFirst = resolve;
@@ -289,8 +287,7 @@ describe("useListingData", () => {
 
   it("loads the original listing after returning while another listing is pending", async () => {
     let resolveSecond:
-      | ((value: { data: SampleData; hasError: boolean }) => void)
-      | undefined;
+      ((value: { data: SampleData; hasError: boolean }) => void) | undefined;
     const secondRequest = new Promise<{
       data: SampleData;
       hasError: boolean;
@@ -337,8 +334,7 @@ describe("useListingData", () => {
 
   it("ignores data updates captured for a previously selected listing", async () => {
     let resolveSecond:
-      | ((value: { data: SampleData; hasError: boolean }) => void)
-      | undefined;
+      ((value: { data: SampleData; hasError: boolean }) => void) | undefined;
     const secondRequest = new Promise<{
       data: SampleData;
       hasError: boolean;

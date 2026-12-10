@@ -11,11 +11,7 @@ import type { ViewingSide } from "@/features/viewing-workflow/snapshot/owner";
 import { viewingScheduleErrorMessage } from "./schedule-error";
 
 export type ViewingCommandStatus =
-  | "success"
-  | "stale"
-  | "short-notice"
-  | "busy"
-  | "error";
+  "success" | "stale" | "short-notice" | "busy" | "error";
 
 export function useViewingCommands(
   applicationId: string,
