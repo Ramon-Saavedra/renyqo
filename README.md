@@ -14,18 +14,16 @@ This repository is the Next.js application. It talks to a separate backend and t
 
 The public home page links to registration and login. Signed-in visitors are sent to their area. `/listings` and `/listings/:id` stay reachable without an account.
 
-These directories exist only as `.gitkeep` placeholders and are not features: `src/features/application`, `src/features/chat`, `src/features/housing`, and `src/features/queue`.
-
 ## Stack
 
 - **Framework:** [Next.js 16](https://nextjs.org) with the App Router. `reactCompiler` and `output: "standalone"` are set in `next.config.ts`.
 - **UI runtime:** React 19 and TypeScript 5. The compiler options include `strict`, `exactOptionalPropertyTypes`, and `noUncheckedIndexedAccess`.
 - **Validation:** Zod 4 at response and form boundaries.
 - **Styling:** Tailwind CSS v4. Design tokens are declared with `@theme inline` in `src/app/globals.css`.
-- **Icons:** `lucide-react`.
+- **Icons:** `lucide-react` for interface icons and `react-icons` for brand marks.
 - **Testing:** Vitest 4, Testing Library, and jsdom. A separate headed Playwright script exists for a local capture flow and is not part of CI.
 - **Quality:** ESLint 9 (`eslint-config-next`) and Prettier 3.
-- **Runtime image:** Node.js 20. CI and the Docker image both use Node 20.
+- **Runtime image:** Node.js 22.23.5. CI and the Docker image both use Node 22.23.5.
 
 `next.config.ts` sets `Referrer-Policy` to `strict-origin` and allows optimized images from `res.cloudinary.com`.
 
@@ -104,7 +102,6 @@ src/
 ├── hooks/
 ├── lib/                         # api, env, validators, onboarding
 ├── tests/
-├── types/
 └── proxy.ts
 ```
 
@@ -112,7 +109,7 @@ src/
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22.23.5+
 - npm 10+
 
 ### Install and run

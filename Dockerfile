@@ -12,7 +12,9 @@ RUN npm run build
 FROM node:22.23.5-alpine3.23@sha256:6868d4695b947ee120bffaa463fecd68cde370d7bfec92955e7c8ac576b4f475 AS runner
 WORKDIR /app
 
-RUN apk upgrade --no-cache libcrypto3 libssl3
+RUN apk upgrade --no-cache \
+    busybox busybox-binsh ssl_client \
+    libcrypto3 libssl3
 
 ENV NODE_ENV=production
 ENV PORT=3000
