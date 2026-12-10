@@ -42,6 +42,7 @@
     ".tmp-claude-design",
     ".opencode",
     ".claude",
-    ".cursor"
+    ".cursor",
+    ".next/dev/types"
   ]
 }
