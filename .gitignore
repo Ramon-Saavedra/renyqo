@@ -42,10 +42,12 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local agent instructions
+# local agent and editor artifacts
 /AGENTS.md
 /.opencode/
+/.claude/
+/.cursor/
 /.automation/
+/.tmp/
+/.tmp-claude-design/
 
-# unreferenced local screenshot
-/public/Screenshot\ 2026-04-24\ 225911.png
