@@ -15,8 +15,10 @@ out
 **/*.spec.tsx
 tests/
 coverage/
+e2e/
 
 *.md
+AGENTS.md
 .editorconfig
 .eslintrc*
 eslint.config*
@@ -25,3 +27,10 @@ prettier.config*
 
 Dockerfile
 .dockerignore
+
+.tmp
+.tmp-claude-design
+.opencode
+.claude
+.cursor
+*.tsbuildinfo

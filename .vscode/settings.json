@@ -1,0 +1,20 @@
+{
+  "files.watcherExclude": {
+    "**/.tmp/**": true,
+    "**/.tmp-claude-design/**": true,
+    "**/.opencode/**": true,
+    "**/.claude/**": true,
+    "**/.cursor/**": true,
+    "**/.next/**": true,
+    "**/node_modules/**": true
+  },
+  "search.exclude": {
+    "**/.tmp": true,
+    "**/.tmp-claude-design": true,
+    "**/.opencode": true,
+    "**/.claude": true,
+    "**/.cursor": true,
+    "**/.next": true,
+    "**/node_modules": true
+  }
+}
