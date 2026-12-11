@@ -1,6 +1,5 @@
 import { conversationCapabilitiesSchema } from "@/components/shared/conversation/capabilities";
-import { conversationSummarySchema } from "@/components/shared/conversation/capabilities";
-import { z } from "zod";
+import type { z } from "zod";
 import {
   apiGet,
   apiPatch,
@@ -8,37 +7,15 @@ import {
   type ApiRequestOptions,
 } from "@/lib/api/client";
 import { WorkspaceContractError } from "./workspace";
-
-const senderSchema = z.enum(["PROVIDER", "APPLICANT"]);
-const dateTimeSchema = z.string().datetime();
-
-const conversationMessageSchema = z.object({
-  id: z.string().min(1),
-  sequence: z.number().int().positive(),
-  senderType: senderSchema,
-  body: z.string(),
-  createdAt: dateTimeSchema,
-  readAt: dateTimeSchema.nullable(),
-});
-
-const conversationHistorySchema = conversationSummarySchema.extend({
-  applicationId: z.string().min(1),
-  conversationId: z.string().min(1).nullable(),
-  openedAt: dateTimeSchema.nullable(),
-
-  unreadCount: z.number().int().nonnegative(),
-  lastMessage: conversationMessageSchema.nullable(),
-  messages: z.array(conversationMessageSchema),
-  hasMore: z.boolean(),
-  nextAfterSequence: z.number().int().positive().nullable(),
-});
-
-const markReadSchema = z.object({
-  markedCount: z.number().int().nonnegative(),
-});
+import {
+  conversationHistorySchema,
+  conversationMessageSchema,
+  markReadSchema,
+} from "./conversation-contract";
 
 export type ConversationMessage = z.infer<typeof conversationMessageSchema>;
 export type ConversationHistory = z.infer<typeof conversationHistorySchema>;
+export type ConversationReadAcknowledgement = z.infer<typeof markReadSchema>;
 
 function parseHistory(value: unknown): ConversationHistory {
   const parsed = conversationHistorySchema.safeParse(value);
@@ -61,6 +38,12 @@ export function nextConversationSequence(
 export async function collectConversationMessages(
   loadPage: (afterSequence: number) => Promise<ConversationHistory>,
 ): Promise<ConversationMessage[]> {
+  return (await collectConversation(loadPage)).messages;
+}
+
+export async function collectConversation(
+  loadPage: (afterSequence: number) => Promise<ConversationHistory>,
+): Promise<ConversationHistory> {
   const loaded: ConversationMessage[] = [];
   const seen = new Set<string>();
   let afterSequence = 0;
@@ -76,7 +59,7 @@ export async function collectConversationMessages(
       page.hasMore,
       page.nextAfterSequence,
     );
-    if (next === null) return loaded;
+    if (next === null) return { ...page, messages: loaded };
     afterSequence = next;
   }
 }
@@ -120,6 +103,20 @@ export async function markConversationRead(
   throughSequence: number,
   providerOptions?: ApiRequestOptions,
 ): Promise<number> {
+  return (
+    await acknowledgeConversation(
+      applicationId,
+      throughSequence,
+      providerOptions,
+    )
+  ).markedCount;
+}
+
+export async function acknowledgeConversation(
+  applicationId: string,
+  throughSequence: number,
+  providerOptions?: ApiRequestOptions,
+): Promise<ConversationReadAcknowledgement> {
   const response = await apiPatch<unknown>(
     `/api/v1/provider/applications/${encodeURIComponent(applicationId)}/conversation/read`,
     { throughSequence },
@@ -127,7 +124,7 @@ export async function markConversationRead(
   );
   const parsed = markReadSchema.safeParse(response);
   if (!parsed.success) throw new WorkspaceContractError();
-  return parsed.data.markedCount;
+  return parsed.data;
 }
 
 export async function setApplicantReplies(

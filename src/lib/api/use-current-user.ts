@@ -132,12 +132,16 @@ export function invalidateCurrentUser(): void {
   notifyCurrentUserChange();
 }
 
-export function useCurrentUser(): CurrentUserState {
-  const revision = useSyncExternalStore(
+export function useCurrentUserRevision(): number {
+  return useSyncExternalStore(
     subscribeToCurrentUser,
     getCurrentUserRevision,
     getServerCurrentUserRevision,
   );
+}
+
+export function useCurrentUser(): CurrentUserState {
+  const revision = useCurrentUserRevision();
   const state = useSyncExternalStore(
     subscribeToCurrentUser,
     getCurrentUserSnapshot,

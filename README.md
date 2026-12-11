@@ -191,6 +191,84 @@ npm run test           # one-shot
 npm run test:watch     # watch mode
 ```
 
+### Provider team messaging (Phase 4.5.11)
+
+Provider conversation HTTP responses retain shared agency `unreadCount` separately
+from `pendingPersonalReviewCount` and the canonical member's
+`personalThroughSequence`. Personal review counts already agency-read Applicant
+messages above that member's cursor; it is never added to topbar attention. For
+23 Applicant messages with the first 20 read by A, A sees **3 / 0** and B sees
+**3 / 20**. Provider-authored messages increase neither counter.
+
+Opening messages collects the existing paginated history and acknowledges the
+highest observed Applicant sequence beyond the member cursor, including messages
+already read by the agency. Successful acknowledgements are followed by an
+authoritative HTTP refetch. A failed read receipt leaves messages visible with an
+explicit retry; authorization errors clear protected conversation state. Session,
+workspace, membership and application changes dispose the conversation owner and
+cancel requests. Sending remains one POST per UI action, without an invented
+backend idempotency guarantee.
+
+Provider-only presentation uses immutable `sender` and `firstReader` V1 snapshots.
+Only a matching canonical membership in the same workspace receives the self
+label. Historical names remain historical; unavailable attribution stays explicit.
+First-reader attribution is available from the compact double-check control in
+message metadata using the existing accessible popover, including touch and
+keyboard/Escape interaction. Long names are expanded on demand rather than
+repeated beneath every message. The two conversation counters reuse `StatusTag`;
+personal review stays neutral and is never an attention badge.
+First-reader attribution is agency acknowledgement history, not proof of each
+member reading each message. The approved 17 backend light/dark inks are mapped
+once in `src/features/provider/member-identity/colors.ts`; a golden contract test
+protects the exact mapping. `ProviderMemberIdentity` renders the historical name
+and decorative outline Hexagon in the same ink. Timestamps, `(du)`, bubbles,
+backgrounds and controls keep their existing styling. Unknown/legacy actors stay
+neutral. Unknown current color IDs parse to null instead of arbitrary CSS.
+
+The shared historical schema is reused by conversation and Provider activity
+contracts. Activity preview and paginated history preserve structured actors and
+never infer "Du" from a PROVIDER role. Current membership identity is also used
+in the account header only when canonical workspace membership data is available.
+There are no member lookups or API requests in the identity component.
+
+The Applicant API and its agency-level authorship remain separate and strip
+protected Provider fields. Shared message/activity components accept optional presentation slots; Provider
+adapters retain structured identities and compose the common identity component.
+Applicant schemas and builders never supply these internal slots. No Provider WebSocket or polling is activated:
+fan-out and personal invalidation delivery remain Phase 4.5.12.
+
+Focused tests live alongside the Provider conversation modules and in
+`src/features/applicant/applications/api/team-privacy.test.ts`. The production
+browser check reuses existing workspace fixtures and Playwright with installed
+Edge (override `E2E_BROWSER_CHANNEL` if necessary):
+
+```powershell
+$env:NEXT_PUBLIC_API_URL = 'http://127.0.0.1:43119'
+$env:NEXT_PUBLIC_SITE_URL = 'http://127.0.0.1:43120'
+npm run build
+node e2e/scripts/provider-team-messaging.mjs
+```
+
+The check starts isolated loopback servers on ports 43119/43120, uses synthetic
+HTTP responses, and closes its browser and servers in `finally`. Results and
+light/dark/mobile captures go to `.tmp/task01-member-identity/browser`. It exercises
+PERSONAL/ORGANIZATION presentation, read failure/retry, reload, attribution and
+single-action sending, with three synthetic authorized Provider actors. It also
+measures all 17 inks against rendered chat surfaces, verifies forced colors,
+long-name reflow at 720/320 CSS pixels, first-reader popover boundaries and
+activity pagination. An Applicant fixture screenshot checks agency-level identity.
+These are synthetic frontend tests, not live backend HTTP authorization tests. It checks
+the topbar and application summary against shared unread state; a global total may
+include other applications and historical/read-only messages can be excluded from
+actionable attention. Personal review never changes either shared surface.
+This is frontend runtime coverage; it does not validate
+database persistence, production authorization or Cross-Stack acceptance. The
+normal build passes with dependencies physically resolved inside the checkout.
+An external `node_modules` Windows junction is rejected by Turbopack's workspace
+boundary; materialize the same installed dependencies locally instead of changing
+production configuration or dependency versions. Webpack remains an explicit
+diagnostic alternative, not a replacement for the default build verification.
+
 ## Continuous integration
 
 Every pull request to `main` runs [`.github/workflows/pr-validation.yml`](.github/workflows/pr-validation.yml). The workflow gates the merge on:

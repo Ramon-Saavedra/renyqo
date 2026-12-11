@@ -50,6 +50,43 @@ const messagesProps = {
   loadState: { status: "ready" },
 } as const;
 
+it("keeps first-reader history compact and reveals it through the accessible existing popover", async () => {
+  const user = userEvent.setup();
+  const receipt = "Zuerst im Team gelesen von Anna Historisch";
+  render(
+    <ConversationMessages
+      {...messagesProps}
+      entries={[{ ...received, receipt }]}
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: receipt });
+  expect(screen.queryByText(receipt)).toBeNull();
+  await user.click(trigger);
+  expect(screen.getByRole("dialog", { name: receipt }).textContent).toBe(
+    receipt,
+  );
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(trigger);
+});
+
+it("keeps 100 historical receipts available without repeating expanded labels", () => {
+  const receipt = "Zuerst im Team gelesen von Anna Historisch";
+  render(
+    <ConversationMessages
+      {...messagesProps}
+      entries={Array.from({ length: 100 }, (_, index) => ({
+        ...received,
+        key: `read-${index}`,
+        receipt,
+      }))}
+    />,
+  );
+  expect(screen.getAllByRole("button", { name: receipt })).toHaveLength(100);
+  expect(screen.queryByText(receipt)).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
 const scrollIntoView = vi.fn();
 const originalScroll = Object.getOwnPropertyDescriptor(
   HTMLElement.prototype,

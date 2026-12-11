@@ -1,0 +1,13 @@
+.ink {
+  color: var(--member-ink-light, var(--foreground-secondary));
+}
+:global(.dark) .ink {
+  color: var(--member-ink-dark, var(--foreground-secondary));
+}
+@media (forced-colors: active) {
+  .ink,
+  :global(.dark) .ink {
+    color: CanvasText;
+    forced-color-adjust: auto;
+  }
+}

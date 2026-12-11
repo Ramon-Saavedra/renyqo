@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 export type ConversationEntry =
@@ -7,9 +8,12 @@ export type ConversationEntry =
       readonly key: string;
       readonly direction: "sent" | "received";
       readonly author: string;
+      readonly authorContent?: ReactNode;
       readonly time: string;
       readonly iso: string;
       readonly body: string;
+      readonly receipt?: string;
+      readonly receiptContent?: ReactNode;
     };
 
 export type ConversationLoadState =

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { MessagesSquare } from "lucide-react";
-import { Button } from "@/components/ui/button/Button";
+import { CheckCheck, MessagesSquare } from "lucide-react";
+import { Button, buttonClassWithSize } from "@/components/ui/button/Button";
 import { AppIcon } from "@/components/ui/icon/AppIcon";
+import { PopoverPanel } from "@/components/ui/popover/PopoverPanel";
 import { RenyqoSkeleton } from "@/components/ui/loading/RenyqoSkeleton";
 import { cn } from "@/lib/utils/cn";
 import styles from "./Conversation.module.css";
@@ -124,16 +125,38 @@ export function ConversationMessages({
                   entry.direction === "sent" ? "items-end" : "items-start",
                 )}
               >
-                <p
+                <div
                   className={cn(
-                    "max-w-full text-caption wrap-anywhere",
+                    "flex max-w-full flex-wrap items-center gap-1 text-caption wrap-anywhere",
                     styles.metadata,
                   )}
                 >
-                  <span className="font-medium">{entry.author}</span>
+                  <span className="font-medium">
+                    {entry.authorContent ?? entry.author}
+                  </span>
                   {" · "}
                   <time dateTime={entry.iso}>{entry.time}</time>
-                </p>
+                  {entry.receipt ? (
+                    <PopoverPanel
+                      ariaLabel={entry.receipt}
+                      boundaryRef={logRef}
+                      align={entry.direction === "sent" ? "right" : "left"}
+                      panelClassName="w-max max-w-64 px-card-x py-card-y text-caption text-foreground-secondary"
+                      trigger={({ triggerProps, triggerRef }) => (
+                        <button
+                          {...triggerProps}
+                          ref={triggerRef}
+                          className={buttonClassWithSize("ghost", "icon-2xs")}
+                          title={entry.receipt}
+                        >
+                          <AppIcon icon={CheckCheck} size={14} decorative />
+                        </button>
+                      )}
+                    >
+                      {entry.receiptContent ?? entry.receipt}
+                    </PopoverPanel>
+                  ) : null}
+                </div>
                 <p
                   className={cn(
                     "w-fit max-w-11/12 rounded-md px-card-x py-card-y text-body whitespace-pre-wrap wrap-anywhere",

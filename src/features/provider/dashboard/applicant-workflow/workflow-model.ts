@@ -104,6 +104,7 @@ export type WorkflowNextStep =
 export interface WorkflowActivityEntry {
   readonly id: string;
   readonly actorLabel: string;
+  readonly actor: ApplicantWorkspace["activityPreview"]["items"][number]["actor"];
   readonly text: string;
   readonly dateLabel: string;
 }
@@ -183,12 +184,6 @@ const INTEREST_LABEL: Record<string, string> = {
   STILL_INTERESTED: "Weiterhin interessiert",
   NOT_INTERESTED: "Nicht mehr interessiert",
 };
-
-const ACTOR_LABEL = {
-  PROVIDER: "Anbieter",
-  APPLICANT: "Bewerber",
-  SYSTEM: "System",
-} as const;
 
 function summary(
   key: WorkflowSectionKey,
@@ -378,7 +373,8 @@ export function buildApplicantWorkflowModel(
       return [
         {
           id: entry.id,
-          actorLabel: ACTOR_LABEL[entry.actorType],
+          actorLabel: formatted.actorLabel,
+          actor: formatted.actor,
           text: formatted.text,
           dateLabel: formatted.dateLabel,
         },

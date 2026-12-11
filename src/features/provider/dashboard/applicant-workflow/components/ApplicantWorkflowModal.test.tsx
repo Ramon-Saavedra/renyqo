@@ -13,7 +13,7 @@ import type { DeepLink } from "@/lib/navigation/deep-link";
 import { getActivityPage } from "../api/activity";
 import {
   getConversationHistory,
-  markConversationRead,
+  acknowledgeConversation,
   sendConversationMessage,
   type ConversationHistory,
 } from "../api/conversation";
@@ -64,7 +64,13 @@ vi.mock("../api/conversation", async (importOriginal) => {
       nextAfterSequence: null,
     }),
     sendConversationMessage: vi.fn(),
-    markConversationRead: vi.fn(),
+    acknowledgeConversation: vi
+      .fn()
+      .mockImplementation(async (_id: string, through: number) => ({
+        markedCount: 0,
+        personalThroughSequence: through,
+        personalAcknowledgedCount: 0,
+      })),
   };
 });
 
@@ -631,6 +637,26 @@ describe("ApplicantWorkspaceView on wide viewports", () => {
         hasMore: false,
         nextAfterSequence: null,
       });
+    vi.mocked(getConversationHistory).mockResolvedValue({
+      applicationId: "application-1",
+      conversationId: "conversation-1",
+      openedAt: first.createdAt,
+      hasMessages: true,
+      canCurrentUserSend: true,
+      applicantRepliesEnabled: true,
+      canCurrentUserManageApplicantReplies: false,
+      sendBlockReason: null,
+      unreadCount: 0,
+      pendingPersonalReviewCount: 0,
+      personalThroughSequence: 2,
+      lastMessage: second,
+      messages: [
+        { ...first, readAt: first.createdAt },
+        { ...second, readAt: second.createdAt },
+      ],
+      hasMore: false,
+      nextAfterSequence: null,
+    });
     render(
       <ApplicantWorkspaceView
         applicationId="application-1"
@@ -642,10 +668,10 @@ describe("ApplicantWorkspaceView on wide viewports", () => {
     expect(await screen.findByText("Zweite Nachricht")).not.toBeNull();
     expect(screen.getByText("Erste Nachricht")).not.toBeNull();
     await waitFor(() => {
-      expect(markConversationRead).toHaveBeenCalledWith(
+      expect(acknowledgeConversation).toHaveBeenCalledWith(
         "application-1",
         2,
-        undefined,
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });
   });
@@ -678,7 +704,7 @@ describe("ApplicantWorkspaceView on wide viewports", () => {
       hasMore: false,
       nextAfterSequence: null,
     });
-    vi.mocked(markConversationRead).mockRejectedValue(new Error("failed"));
+    vi.mocked(acknowledgeConversation).mockRejectedValue(new Error("failed"));
     render(
       <ApplicantWorkspaceView
         applicationId="application-1"
@@ -1445,7 +1471,9 @@ describe("activity list collapse", () => {
       name: /Letzter Eintrag/,
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.textContent).toContain("Du · SCHUFA-Auskunft angefordert");
+    expect(toggle.textContent).toContain(
+      "Anbieter · Person nicht erfasst · SCHUFA-Auskunft angefordert",
+    );
     expect(within(activity).queryByRole("listitem")).toBeNull();
     await user.click(toggle);
     expect(activity.querySelector(".overflow-y-auto")).toBeNull();
@@ -1465,7 +1493,9 @@ describe("activity list collapse", () => {
     expect(
       within(activity).queryByText("Maria Schneider · Bewerbung eingereicht"),
     ).toBeNull();
-    expect(toggle.textContent).toContain("Du · SCHUFA-Auskunft angefordert");
+    expect(toggle.textContent).toContain(
+      "Anbieter · Person nicht erfasst · SCHUFA-Auskunft angefordert",
+    );
     expect(
       within(activity).queryByRole("button", { name: "Weitere laden" }),
     ).toBeNull();
@@ -1527,7 +1557,13 @@ describe("activity list collapse", () => {
       within(activity).getByRole("button", { name: "Weitere laden" }),
     );
     expect(
-      await within(activity).findByText("Du · SCHUFA-Auskunft angefordert"),
+      await within(activity).findByText(
+        (_, element) =>
+          element?.matches("[data-activity-id]") === true &&
+          element.textContent?.startsWith(
+            "Anbieter · Person nicht erfasst · SCHUFA-Auskunft angefordert",
+          ) === true,
+      ),
     ).not.toBeNull();
     rerender(
       <ActivityHarness
@@ -1535,7 +1571,13 @@ describe("activity list collapse", () => {
       />,
     );
     expect(
-      await within(activity).findByText("Du · Nachricht gesendet"),
+      await within(activity).findByText(
+        (_, element) =>
+          element?.matches("[data-activity-id]") === true &&
+          element.textContent?.startsWith(
+            "Anbieter · Person nicht erfasst · Nachricht gesendet",
+          ) === true,
+      ),
     ).not.toBeNull();
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(vi.mocked(getActivityPage).mock.calls.length).toBeGreaterThanOrEqual(
@@ -1568,7 +1610,9 @@ describe("activity list collapse", () => {
       name: /Letzter Eintrag/,
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.textContent).toContain("Du · SCHUFA-Auskunft angefordert");
+    expect(toggle.textContent).toContain(
+      "Anbieter · Person nicht erfasst · SCHUFA-Auskunft angefordert",
+    );
 
     rerender(
       <ActivityHarness
@@ -1595,7 +1639,7 @@ describe("activity list collapse", () => {
     });
     expect(updated.getAttribute("aria-expanded")).toBe("false");
     expect(updated.textContent).toContain(
-      "Letzter Eintrag: Du · Terminvorschlag zurückgezogen",
+      "Letzter Eintrag: Anbieter · Person nicht erfasst · Terminvorschlag zurückgezogen",
     );
     expect(within(activity).queryByRole("listitem")).toBeNull();
   });

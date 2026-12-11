@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { memberColorSchema } from "../member-identity/colors";
 
 export const discoverableWorkspaceSchema = z.object({
   workspaceId: z.string().uuid(),
@@ -16,7 +17,8 @@ export const currentWorkspaceSchema = z.object({
   membership: z.object({
     id: z.string().uuid(),
     role: z.enum(["OWNER", "AGENT"]),
-    colorId: z.string().min(1),
+    // Unknown/old color IDs remain a neutral identity, never arbitrary CSS.
+    colorId: memberColorSchema.nullable().catch(null),
   }),
   actions: z.object({
     createListing: z.union([

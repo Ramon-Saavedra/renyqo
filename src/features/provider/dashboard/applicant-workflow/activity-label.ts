@@ -1,3 +1,5 @@
+import type { HistoricalMember } from "@/features/provider/member-identity/contracts";
+import { providerMemberCopy } from "@/features/provider/member-identity/copy";
 import { SHARED_ACTIVITY_EVENT_LABEL } from "@/lib/activity/event-labels";
 import type { WorkspaceActivityItem } from "./api/workspace";
 import { documentTypeLabel } from "./document-labels";
@@ -27,7 +29,7 @@ function actorLabel(
   actorType: WorkspaceActivityItem["actorType"],
   applicantName: string,
 ): string {
-  if (actorType === "PROVIDER") return "Du";
+  if (actorType === "PROVIDER") return providerMemberCopy.unavailable;
   if (actorType === "APPLICANT") return applicantName;
   return "System";
 }
@@ -60,10 +62,26 @@ export function formatActivityEntry(
   item: WorkspaceActivityItem,
   applicantName: string,
   documentRound?: number,
-): { readonly text: string; readonly dateLabel: string } | null {
+): {
+  readonly text: string;
+  readonly eventText: string;
+  readonly actorLabel: string;
+  readonly actorType: WorkspaceActivityItem["actorType"];
+  readonly actor: HistoricalMember | undefined;
+  readonly dateLabel: string;
+} | null {
   if (item.type === "CONVERSATION_OPENED") return null;
+  const actor = item.actorType === "PROVIDER" ? item.actor : undefined;
+  const name =
+    actor?.state === "CAPTURED"
+      ? actor.snapshot.actorDisplayNameAtTime
+      : actorLabel(item.actorType, applicantName);
   return {
-    text: `${actorLabel(item.actorType, applicantName)} · ${eventLabel(item, documentRound)}`,
+    actorLabel: name,
+    actor,
+    actorType: item.actorType,
+    eventText: eventLabel(item, documentRound),
+    text: `${name} · ${eventLabel(item, documentRound)}`,
     dateLabel: formatWorkflowTimestamp(item.occurredAt),
   };
 }

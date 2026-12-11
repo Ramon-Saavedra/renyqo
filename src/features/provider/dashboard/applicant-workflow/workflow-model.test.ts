@@ -153,7 +153,7 @@ describe("buildApplicantWorkflowModel", () => {
     );
 
     expect(model.activity[0]).toMatchObject({
-      text: "Du · SCHUFA-Auskunft angefordert",
+      text: "Anbieter · Person nicht erfasst · SCHUFA-Auskunft angefordert",
       dateLabel: "04.10.2026 · 13:58",
     });
   });

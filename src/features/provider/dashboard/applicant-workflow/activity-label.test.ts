@@ -17,14 +17,14 @@ function item(
 }
 
 describe("formatActivityEntry", () => {
-  it("maps a document request to German copy, du, and a formatted time", () => {
+  it("maps a document request to German copy, explicit unknown actor, and a formatted time", () => {
     expect(
       formatActivityEntry(
         item("DOCUMENT_REQUESTED", "PROVIDER", "SCHUFA"),
         "Maria Schneider",
       ),
-    ).toEqual({
-      text: "Du · SCHUFA-Auskunft angefordert",
+    ).toMatchObject({
+      text: "Anbieter · Person nicht erfasst · SCHUFA-Auskunft angefordert",
       dateLabel: "04.10.2026 · 13:58",
     });
   });
@@ -36,7 +36,9 @@ describe("formatActivityEntry", () => {
         "Maria Schneider",
         5,
       )?.text,
-    ).toBe("Du · SCHUFA-Auskunft erneut angefordert");
+    ).toBe(
+      "Anbieter · Person nicht erfasst · SCHUFA-Auskunft erneut angefordert",
+    );
   });
 
   it("omits the technical conversation-opened event from the compact timeline", () => {
