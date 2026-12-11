@@ -2,28 +2,25 @@
 import { useOptionalProviderWorkspace } from "@/features/provider/workspaces/scope-context";
 
 import { useApplicantReplyPermission } from "./hooks/useApplicantReplyPermission";
-import { useProviderConversationRealtime } from "./hooks/useProviderConversationRealtime";
+import { useProviderConversation } from "./hooks/useProviderConversation";
 
 import {
   createContext,
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import { ApiError } from "@/lib/api/client";
-import { getActivityPage, type ActivityPageItem } from "./api/activity";
-import {
-  collectConversationMessages,
-  getConversationHistory,
-  markConversationRead,
-  sendConversationMessage,
-  type ConversationMessage,
+import { useCurrentUserRevision } from "@/lib/api/use-current-user";
+import type {
+  ConversationMessage,
+  ConversationHistory,
 } from "./api/conversation";
+import type { ActivityPageItem } from "./api/activity";
+import { useWorkflowActivity } from "./hooks/useWorkflowActivity";
 import {
   createDocumentRequests,
   listDocumentRequests,
@@ -41,7 +38,6 @@ import {
   proposeViewing,
   rescheduleViewing,
 } from "./api/viewings";
-import { WorkspaceContractError } from "./api/workspace";
 import type { ApplicantWorkspace } from "./api/workspace";
 import { applicantWorkflowCopy } from "./copy";
 import {
@@ -64,6 +60,7 @@ interface WorkflowSessionValue {
   readonly model: ApplicantWorkflowModel;
   readonly messages: readonly ConversationMessage[];
   readonly messagesStatus: LoadStatus;
+  readonly conversationSnapshot: ConversationHistory | null;
   readonly sending: boolean;
   readonly acting: boolean;
   readonly actionError: string | null;
@@ -111,27 +108,6 @@ export function useWorkflowSession(): WorkflowSessionValue {
   return value;
 }
 
-function actionMessage(error: unknown): string {
-  if (error instanceof WorkspaceContractError) {
-    return applicantWorkflowCopy.contractError;
-  }
-  if (error instanceof ApiError && error.kind === "network") {
-    return applicantWorkflowCopy.loadError;
-  }
-  return applicantWorkflowCopy.loadError;
-}
-
-function mergeMessages(
-  current: readonly ConversationMessage[],
-  next: readonly ConversationMessage[],
-): readonly ConversationMessage[] {
-  const merged = new Map(current.map((message) => [message.id, message]));
-  for (const message of next) merged.set(message.id, message);
-  return [...merged.values()].sort(
-    (left, right) => left.sequence - right.sequence,
-  );
-}
-
 interface WorkflowSessionProps {
   readonly workspace: ApplicantWorkspace;
   readonly listing: WorkflowListingContext;
@@ -140,7 +116,19 @@ interface WorkflowSessionProps {
   readonly children: ReactNode;
 }
 
-export function WorkflowSession({
+export function WorkflowSession(props: WorkflowSessionProps) {
+  const scope = useOptionalProviderWorkspace();
+  const sessionRevision = useCurrentUserRevision();
+  const identity = [
+    scope?.key,
+    scope?.current.membership.id,
+    sessionRevision,
+    props.workspace.application.id,
+  ].join(":");
+  return <ScopedWorkflowSession key={identity} {...props} />;
+}
+
+function ScopedWorkflowSession({
   workspace,
   listing,
   reloadWorkspace,
@@ -156,66 +144,50 @@ export function WorkflowSession({
     workspace.application.id,
     reloadWorkspace,
   );
-  const [messages, setMessages] = useState<readonly ConversationMessage[]>([]);
-  const [messagesStatus, setMessagesStatus] = useState<LoadStatus>("idle");
-  const [sending, setSending] = useState(false);
   const [acting, setActing] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionArea, setActionArea] = useState<ActionArea | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [activityItems, setActivityItems] = useState<
-    readonly ActivityPageItem[]
-  >([]);
-  const [activityCursor, setActivityCursor] = useState<string | null>(null);
-  const [activityStatus, setActivityStatus] = useState<LoadStatus>("idle");
-  const [trackedAsOf, setTrackedAsOf] = useState(workspace.asOf);
-  const [activityGeneration, setActivityGeneration] = useState(0);
-  const [activityExpanded, setActivityExpanded] = useState(false);
   const [documentRounds, setDocumentRounds] = useState<ReadonlyMap<
     string,
     number
   > | null>(null);
-  const messagesRequest = useRef(0);
-  useProviderConversationRealtime({
-    applicationId: model.applicationId,
-    active: messagesStatus === "loading" || messagesStatus === "ready",
-    requestRef: messagesRequest,
-    getMessages: () => messages,
-    applyMessages: (loaded) => {
-      setMessages((current) => mergeMessages(current, loaded));
-      setMessagesStatus("ready");
-    },
-    onError: () => {
-      setMessagesStatus((current) => (current === "ready" ? current : "error"));
-    },
-  });
-  const previousAsOf = useRef(workspace.asOf);
+  const activity = useWorkflowActivity(model.applicationId, workspace.asOf);
   const actionLock = useRef(false);
+  const messaging = useProviderConversation({
+    applicationId: model.applicationId,
+    snapshotKey: workspace.asOf,
+    canSend: model.canSend,
+    lockRef: actionLock,
+    onBusyChange: setActing,
+    reloadWorkspace,
+  });
+  const { messages, messagesStatus, sending } = messaging;
+  const { ensureMessages: loadMessages, sendMessage: sendConversation } =
+    messaging;
+  const ensureMessages = useCallback(
+    (retry = false) => {
+      if (messagesStatus === "idle" || retry) {
+        setActionError(null);
+        setActionArea(null);
+      }
+      loadMessages(retry);
+    },
+    [loadMessages, messagesStatus],
+  );
+  const sendMessage = useCallback(
+    (body: string) => {
+      if (!body.trim() || !model.canSend || actionLock.current)
+        return Promise.resolve<ActionResult>("busy");
+      setActionError(null);
+      setActionArea(null);
+      return sendConversation(body);
+    },
+    [model.canSend, sendConversation],
+  );
   const proposalAttempt = useRef<IdempotentAttempt | null>(null);
   const rescheduleAttempt = useRef<IdempotentAttempt | null>(null);
-  const activityRequest = useRef(0);
-
-  if (workspace.asOf !== trackedAsOf) {
-    setTrackedAsOf(workspace.asOf);
-    setMessagesStatus("idle");
-    setActivityItems([]);
-    setActivityCursor(null);
-    if (activityExpanded) {
-      setActivityStatus("loading");
-      setActivityGeneration((current) => current + 1);
-    } else {
-      setActivityStatus("idle");
-    }
-  }
-
-  useLayoutEffect(() => {
-    if (previousAsOf.current === workspace.asOf) return;
-    previousAsOf.current = workspace.asOf;
-    messagesRequest.current += 1;
-    activityRequest.current += 1;
-  }, [workspace.asOf]);
-
   useEffect(() => {
     let cancelled = false;
     void listDocumentRequests(workspace.application.id, providerOptions)
@@ -232,76 +204,6 @@ export function WorkflowSession({
       cancelled = true;
     };
   }, [workspace.application.id, workspace.asOf, providerOptions]);
-
-  useEffect(() => {
-    if (activityGeneration === 0) return;
-    const request = activityRequest.current + 1;
-    activityRequest.current = request;
-    const applicationId = model.applicationId;
-    void getActivityPage(applicationId, null, undefined, providerOptions)
-      .then((page) => {
-        if (activityRequest.current !== request) return;
-        setActivityItems(page.items);
-        setActivityCursor(page.pagination.nextCursor);
-        setActivityStatus("ready");
-      })
-      .catch(() => {
-        if (activityRequest.current !== request) return;
-        setActivityStatus("error");
-      });
-  }, [activityGeneration, model.applicationId, providerOptions]);
-
-  const ensureMessages = useCallback(
-    (retry = false) => {
-      if (messagesStatus !== "idle" && !(retry && messagesStatus === "error"))
-        return;
-      const request = messagesRequest.current + 1;
-      messagesRequest.current = request;
-      setMessagesStatus("loading");
-      setActionError(null);
-      void collectConversationMessages((afterSequence) =>
-        getConversationHistory(
-          model.applicationId,
-          afterSequence,
-          providerOptions,
-        ),
-      )
-        .then(async (loaded) => {
-          if (messagesRequest.current !== request) return;
-          setMessages((current) => mergeMessages(current, loaded));
-          const through = loaded
-            .filter(
-              (message) =>
-                message.senderType === "APPLICANT" && message.readAt === null,
-            )
-            .at(-1)?.sequence;
-          if (through !== undefined) {
-            try {
-              await markConversationRead(
-                model.applicationId,
-                through,
-                providerOptions,
-              );
-              if (messagesRequest.current !== request) return;
-              reloadWorkspace();
-            } catch {
-              if (messagesRequest.current !== request) return;
-              setMessagesStatus("ready");
-              setActionArea("messages");
-              setActionError(applicantWorkflowCopy.messages.readError);
-              return;
-            }
-          }
-          setMessagesStatus("ready");
-        })
-        .catch((error: unknown) => {
-          if (messagesRequest.current !== request) return;
-          setMessagesStatus("error");
-          setActionError(actionMessage(error));
-        });
-    },
-    [messagesStatus, model.applicationId, reloadWorkspace, providerOptions],
-  );
 
   const runAction = useCallback(
     async (
@@ -330,40 +232,6 @@ export function WorkflowSession({
     [reloadWorkspace],
   );
 
-  const sendMessage = useCallback(
-    async (body: string): Promise<ActionResult> => {
-      const trimmed = body.trim();
-      if (!trimmed || !model.canSend || actionLock.current) return "busy";
-      actionLock.current = true;
-      setSending(true);
-      setActing(true);
-      setActionError(null);
-      setActionArea("messages");
-      try {
-        await sendConversationMessage(
-          model.applicationId,
-          trimmed,
-          providerOptions,
-        );
-        messagesRequest.current += 1;
-        setMessagesStatus("idle");
-        setActionArea(null);
-        reloadWorkspace();
-        return "done";
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 409)
-          reloadWorkspace();
-        setActionError(applicantWorkflowCopy.messages.sendError);
-        return "failed";
-      } finally {
-        actionLock.current = false;
-        setSending(false);
-        setActing(false);
-      }
-    },
-    [model.applicationId, model.canSend, reloadWorkspace, providerOptions],
-  );
-
   const requestDocuments = useCallback(
     async (inputs: readonly DocumentRequestInput[]): Promise<ActionResult> => {
       if (inputs.length === 0) return "busy";
@@ -385,13 +253,18 @@ export function WorkflowSession({
       messagesStatus,
       sending,
       acting,
-      actionError,
-      actionArea,
+      actionError: actionError ?? messaging.error,
+      actionArea: actionError
+        ? actionArea
+        : messaging.error
+          ? "messages"
+          : actionArea,
+      conversationSnapshot: messaging.snapshot,
       selecting,
       cancelling,
-      activityItems,
-      activityCursor,
-      activityStatus,
+      activityItems: activity.items,
+      activityCursor: activity.cursor,
+      activityStatus: activity.status,
       documentRounds,
       ensureMessages,
       sendMessage,
@@ -515,42 +388,12 @@ export function WorkflowSession({
             markViewingNoShow(model.applicationId, viewingId, providerOptions),
         );
       },
-      showMoreActivity: async () => {
-        if (activityStatus === "loading") return;
-        setActivityExpanded(true);
-        const request = activityRequest.current + 1;
-        activityRequest.current = request;
-        const cursor = activityItems.length === 0 ? null : activityCursor;
-        setActivityStatus("loading");
-        setActionError(null);
-        try {
-          const page = await getActivityPage(
-            model.applicationId,
-            cursor,
-            undefined,
-            providerOptions,
-          );
-          if (activityRequest.current !== request) return;
-          setActivityItems((current) => {
-            const seen = new Set(current.map((item) => item.id));
-            return [
-              ...current,
-              ...page.items.filter((item) => !seen.has(item.id)),
-            ];
-          });
-          setActivityCursor(page.pagination.nextCursor);
-          setActivityStatus("ready");
-        } catch {
-          if (activityRequest.current !== request) return;
-          setActivityStatus("error");
-        }
+      showMoreActivity: () => {
+        if (activity.status !== "loading") setActionError(null);
+        return activity.showMore();
       },
-      expandActivity: () => {
-        setActivityExpanded(true);
-      },
-      collapseActivity: () => {
-        setActivityExpanded(false);
-      },
+      expandActivity: activity.expand,
+      collapseActivity: activity.collapse,
       reloadWorkspace,
       confirmSelectTenant: async () => {
         if (!model.listing.id) return "failed";
@@ -579,13 +422,13 @@ export function WorkflowSession({
       },
     }),
     [
+      messaging.error,
+      messaging.snapshot,
       replyPermission,
       actionArea,
       actionError,
       acting,
-      activityCursor,
-      activityItems,
-      activityStatus,
+      activity,
       documentRounds,
       ensureMessages,
       messages,

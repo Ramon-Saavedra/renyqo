@@ -1,5 +1,6 @@
 import { conversationSummarySchema } from "@/components/shared/conversation/capabilities";
 import { z } from "zod";
+import { historicalMemberSchema } from "@/features/provider/member-identity/contracts";
 import { ApiError, apiGet, type ApiRequestOptions } from "@/lib/api/client";
 import { considerationSummarySchema } from "@/lib/viewing-workflow/consideration-schema";
 import { workflowTargetSchema } from "@/lib/viewing-workflow/target-schema";
@@ -134,6 +135,7 @@ export const activityItemSchema = z.object({
   id: z.string().min(1),
   type: z.enum(ACTIVITY_TYPES),
   actorType: z.enum(["PROVIDER", "APPLICANT", "SYSTEM"]),
+  actor: historicalMemberSchema.optional(),
   occurredAt: dateTimeSchema,
   payload: activityPayloadSchema.nullable(),
 });

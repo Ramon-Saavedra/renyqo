@@ -1,4 +1,10 @@
 import { useEffect, useState } from "react";
+import { ProviderMemberIdentity } from "@/features/provider/member-identity/ProviderMemberIdentity";
+import {
+  historicalMemberIdentity,
+  type MemberViewer,
+} from "@/features/provider/member-identity/adapters";
+import { useOptionalProviderWorkspace } from "@/features/provider/workspaces/scope-context";
 import { activityFocusStep } from "@/lib/navigation/deep-link";
 import { focusDeepLink } from "@/lib/navigation/deep-link-focus";
 import { formatCardSchedule } from "@/features/applicant/applications/model/format-date";
@@ -18,10 +24,26 @@ import type { ApplicantWorkflowModel } from "../workflow-model";
 const copy = applicantWorkflowCopy.activity;
 const NO_ACTIVITY: readonly ActivityPageItem[] = [];
 
+function activityLabel(
+  formatted: NonNullable<ReturnType<typeof formatActivityEntry>>,
+  viewer: MemberViewer | null,
+) {
+  if (formatted.actorType !== "PROVIDER") return formatted.text;
+  return (
+    <>
+      <ProviderMemberIdentity
+        identity={historicalMemberIdentity(formatted.actor, viewer)}
+      />{" "}
+      · {formatted.eventText}
+    </>
+  );
+}
+
 function latestSummary(
   items: readonly ActivityPageItem[],
   applicantName: string,
   documentRounds: ReadonlyMap<string, number> | null,
+  viewer: MemberViewer | null,
 ): ActivityHistorySummary | null {
   for (const item of items) {
     const requestId =
@@ -34,6 +56,7 @@ function latestSummary(
     if (!formatted) continue;
     return {
       label: formatted.text,
+      content: activityLabel(formatted, viewer),
       time: formatCardSchedule(item.occurredAt),
     };
   }
@@ -54,6 +77,13 @@ function ActivityDisclosure({
   readonly onActivityExpandedChange?: (expanded: boolean) => void;
 }) {
   const session = useOptionalWorkflowSession();
+  const scope = useOptionalProviderWorkspace();
+  const viewer = scope
+    ? {
+        workspaceId: scope.current.workspace.id,
+        membershipId: scope.current.membership.id,
+      }
+    : null;
   const activityItems = session?.activityItems ?? NO_ACTIVITY;
   const activityCursor = session?.activityCursor ?? null;
   const activityStatus = session?.activityStatus ?? "idle";
@@ -105,6 +135,7 @@ function ActivityDisclosure({
     model.activityPreview,
     model.applicant.name,
     documentRounds,
+    viewer,
   );
   const canLoadMore =
     open &&
@@ -165,7 +196,7 @@ function ActivityDisclosure({
             <ActivityHistoryRow
               key={item.id}
               id={item.id}
-              label={formatted.text}
+              label={activityLabel(formatted, viewer)}
               time={formatted.dateLabel}
               dateTime={item.occurredAt}
             />,

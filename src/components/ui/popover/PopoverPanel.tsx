@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { cn } from "@/lib/utils/cn";
 
@@ -19,6 +20,7 @@ interface PopoverPanelProps {
   align?: "left" | "right";
   onClose?: () => void;
   closeOnLinkClick?: boolean;
+  boundaryRef?: RefObject<HTMLElement | null>;
 }
 
 interface PopoverRenderProps {
@@ -40,17 +42,39 @@ const PANEL_BASE_CLASS =
   "absolute top-full z-40 rounded-md border border-border dark:border-border-strong bg-background shadow-card";
 const PANEL_VIEWPORT_MARGIN = 16;
 
-function keepPanelInViewport(panel: HTMLElement): void {
+function keepPanelInViewport(
+  panel: HTMLElement,
+  boundary?: HTMLElement | null,
+): void {
   panel.style.transform = "";
   const rect = panel.getBoundingClientRect();
+  const bounds = boundary?.getBoundingClientRect();
+  const left = Math.max(PANEL_VIEWPORT_MARGIN, bounds?.left ?? 0);
+  const right = Math.min(
+    window.innerWidth - PANEL_VIEWPORT_MARGIN,
+    bounds?.right ?? window.innerWidth,
+  );
   let shift = 0;
-  if (rect.left < PANEL_VIEWPORT_MARGIN) {
-    shift = PANEL_VIEWPORT_MARGIN - rect.left;
+  if (rect.left < left) {
+    shift = left - rect.left;
   }
-  const overflowRight =
-    rect.right + shift - (window.innerWidth - PANEL_VIEWPORT_MARGIN);
+  const overflowRight = rect.right + shift - right;
   if (overflowRight > 0) shift -= overflowRight;
-  panel.style.transform = shift === 0 ? "" : `translateX(${shift}px)`;
+  let shiftY = 0;
+  if (bounds) {
+    const top = Math.max(PANEL_VIEWPORT_MARGIN, bounds.top);
+    const bottom = Math.min(
+      window.innerHeight - PANEL_VIEWPORT_MARGIN,
+      bounds.bottom,
+    );
+    if (rect.bottom > bottom) shiftY = bottom - rect.bottom;
+    if (rect.top + shiftY < top) shiftY = top - rect.top;
+  }
+  panel.style.transform = shiftY
+    ? `translate(${shift}px, ${shiftY}px)`
+    : shift === 0
+      ? ""
+      : `translateX(${shift}px)`;
 }
 
 type CloseReason = "escape" | "programmatic";
@@ -64,6 +88,7 @@ export function PopoverPanel({
   align = "right",
   onClose,
   closeOnLinkClick = false,
+  boundaryRef,
 }: PopoverPanelProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -98,12 +123,14 @@ export function PopoverPanel({
     wasOpenRef.current = true;
 
     const frame = requestAnimationFrame(() => {
-      if (panelRef.current) keepPanelInViewport(panelRef.current);
+      if (panelRef.current)
+        keepPanelInViewport(panelRef.current, boundaryRef?.current);
       panelRef.current?.focus();
     });
 
     function handleResize() {
-      if (panelRef.current) keepPanelInViewport(panelRef.current);
+      if (panelRef.current)
+        keepPanelInViewport(panelRef.current, boundaryRef?.current);
     }
 
     function handlePointerDown(event: PointerEvent) {
@@ -118,16 +145,18 @@ export function PopoverPanel({
     }
 
     window.addEventListener("resize", handleResize);
+    if (boundaryRef) window.addEventListener("scroll", handleResize, true);
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", handleResize);
+      if (boundaryRef) window.removeEventListener("scroll", handleResize, true);
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open]);
+  }, [open, boundaryRef]);
 
   const close = useCallback(() => {
     closeReasonRef.current = "programmatic";

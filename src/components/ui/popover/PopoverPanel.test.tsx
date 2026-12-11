@@ -154,3 +154,51 @@ describe("PopoverPanel", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
+
+it("keeps a conversation receipt inside its scroll boundary in both axes", async () => {
+  const user = userEvent.setup();
+  const boundary = document.createElement("div");
+  vi.spyOn(boundary, "getBoundingClientRect").mockReturnValue({
+    left: 100,
+    right: 400,
+    top: 100,
+    bottom: 300,
+    width: 300,
+    height: 200,
+    x: 100,
+    y: 100,
+    toJSON() {
+      return {};
+    },
+  });
+  render(
+    <PopoverPanel
+      ariaLabel="Bounded receipt"
+      boundaryRef={{ current: boundary }}
+      trigger={({ triggerProps, triggerRef }) => (
+        <button {...triggerProps} ref={triggerRef}>
+          Receipt
+        </button>
+      )}
+    >
+      Full historical attribution
+    </PopoverPanel>,
+  );
+  await user.click(screen.getByRole("button", { name: "Bounded receipt" }));
+  const panel = screen.getByRole("dialog");
+  vi.spyOn(panel, "getBoundingClientRect").mockReturnValue({
+    left: 280,
+    right: 480,
+    top: 250,
+    bottom: 330,
+    width: 200,
+    height: 80,
+    x: 280,
+    y: 250,
+    toJSON() {
+      return {};
+    },
+  });
+  window.dispatchEvent(new Event("resize"));
+  expect(panel.style.transform).toBe("translate(-80px, -30px)");
+});

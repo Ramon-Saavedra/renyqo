@@ -30,7 +30,7 @@ export function current(
       kind: "ORGANIZATION",
       displayName: discovery(id).displayName,
     },
-    membership: { id, role, colorId: "sky" },
+    membership: { id, role, colorId: "ROYAL_BLUE" },
     actions: {
       createListing: { allowed: true, reason: null },
       reorderListings: { allowed: true },

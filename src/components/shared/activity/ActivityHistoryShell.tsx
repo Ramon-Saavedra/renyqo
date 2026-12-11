@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils/cn";
 
 export interface ActivityHistorySummary {
   readonly label: string;
+  readonly content?: ReactNode;
   readonly time: string;
 }
 
@@ -56,9 +57,15 @@ export function ActivityHistoryShell({
             {TITLE}
           </span>
           <span className="text-foreground-secondary">
-            {summary
-              ? ` · Letzter Eintrag: ${summary.label}${summary.time ? ` · ${summary.time}` : ""}`
-              : ` · ${EMPTY_COLLAPSED}`}
+            {summary ? (
+              <>
+                {" "}
+                · Letzter Eintrag: {summary.content ?? summary.label}
+                {summary.time ? ` · ${summary.time}` : ""}
+              </>
+            ) : (
+              ` · ${EMPTY_COLLAPSED}`
+            )}
           </span>
         </span>
         <AppIcon
@@ -101,7 +108,7 @@ export function ActivityHistoryRow({
   dateTime,
 }: {
   readonly id: string;
-  readonly label: string;
+  readonly label: ReactNode;
   readonly time: string;
   readonly dateTime: string;
 }) {

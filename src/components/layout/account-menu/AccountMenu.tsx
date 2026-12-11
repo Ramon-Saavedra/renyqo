@@ -2,6 +2,9 @@
 import { clearGlobalAttention } from "@/lib/attention/hooks/use-global-attention";
 
 import { useState } from "react";
+import { useOptionalProviderWorkspace } from "@/features/provider/workspaces/scope-context";
+import { currentMemberIdentity } from "@/features/provider/member-identity/adapters";
+import { ProviderMemberIdentity } from "@/features/provider/member-identity/ProviderMemberIdentity";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { currentUserSessionCopy } from "@/components/auth/current-user-session-copy";
@@ -56,6 +59,7 @@ const LOGOUT_BUTTON_CLASS = cn(
 
 export function AccountMenu({ className }: AccountMenuProps) {
   const router = useRouter();
+  const workspaceScope = useOptionalProviderWorkspace();
   const { user, loading, error } = useCurrentUser();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
@@ -99,6 +103,21 @@ export function AccountMenu({ className }: AccountMenuProps) {
   const initials = getInitials(name);
   const company = user?.companyName ?? null;
   const isApplicant = isApplicantRole(user?.role);
+  const memberIdentity =
+    !isApplicant && workspaceScope?.current.membership
+      ? currentMemberIdentity(
+          {
+            workspaceId: workspaceScope.current.workspace.id,
+            membershipId: workspaceScope.current.membership.id,
+            displayName: name,
+            colorId: workspaceScope.current.membership.colorId,
+          },
+          {
+            workspaceId: workspaceScope.current.workspace.id,
+            membershipId: workspaceScope.current.membership.id,
+          },
+        )
+      : null;
 
   return (
     <PopoverPanel
@@ -116,7 +135,12 @@ export function AccountMenu({ className }: AccountMenuProps) {
           {name ? (
             <span className={META_CLASS}>
               <span className={NAME_CLASS}>
-                {nameParts.length > 1 ? (
+                {memberIdentity ? (
+                  <ProviderMemberIdentity
+                    identity={memberIdentity}
+                    showSelf={false}
+                  />
+                ) : nameParts.length > 1 ? (
                   <>
                     {nameParts[0]}{" "}
                     <span className="font-semibold text-primary">

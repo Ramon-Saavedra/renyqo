@@ -1,3 +1,5 @@
+import { providerMemberCopy } from "@/features/provider/member-identity/copy";
+
 export const applicantWorkflowCopy = {
   context: "Bewerbung",
   close: "Schließen",
@@ -38,6 +40,14 @@ export const applicantWorkflowCopy = {
     sending: "Wird gesendet …",
     shortcut: "Strg + Enter zum Senden",
     own: "Du",
+    historicalSelf: (name: string) => `${name} ${providerMemberCopy.self}`,
+    unattributedProvider: providerMemberCopy.unavailable,
+    firstReaderPrefix: "Zuerst im Team gelesen von",
+    firstReader: (name: string) => `Zuerst im Team gelesen von ${name}`,
+    legacyReader: "Im Team gelesen · Person nicht erfasst",
+    agencyUnread: (count: number) => `Ungelesen im Team: ${count}`,
+    personalPending: (count: number) => `Für dich zu prüfen: ${count}`,
+    personalReviewLabel: "Lesestatus",
     logLabel: "Nachrichtenverlauf",
     sendError:
       "Die Nachricht konnte nicht gesendet werden. Bitte versuche es erneut.",

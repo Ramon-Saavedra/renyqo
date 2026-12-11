@@ -10,11 +10,15 @@ import type {
   ConversationMessagesProps,
 } from "@/components/shared/conversation/types";
 import { applicantWorkflowCopy } from "../copy";
-import { formatWorkflowTimestamp } from "../format-timestamp";
 import { useOptionalWorkflowSession } from "../workflow-session";
 import type { ApplicantWorkflowModel } from "../workflow-model";
 import { ApplicantReplyPermission } from "./ApplicantReplyPermission";
 import { WorkflowSection } from "./WorkflowSection";
+import { useOptionalProviderWorkspace } from "@/features/provider/workspaces/scope-context";
+import { providerMessageEntry } from "../message-presentation";
+import { Button } from "@/components/ui/button/Button";
+import { StatusTag } from "./StatusTag";
+import { ProviderMemberIdentity } from "@/features/provider/member-identity/ProviderMemberIdentity";
 
 const copy = applicantWorkflowCopy.messages;
 const REPLY_BAND_CLASS =
@@ -24,17 +28,37 @@ function useMessagesProps(
   model: ApplicantWorkflowModel,
 ): ConversationMessagesProps {
   const session = useOptionalWorkflowSession();
+  const scope = useOptionalProviderWorkspace();
+  const viewer = scope
+    ? {
+        membershipId: scope.current.membership.id,
+        workspaceId: scope.current.workspace.id,
+      }
+    : null;
   return {
-    entries: (session?.messages ?? []).map((message) => ({
-      kind: "message",
-      key: message.id,
-      direction: message.senderType === "PROVIDER" ? "sent" : "received",
-      author:
-        message.senderType === "PROVIDER" ? copy.own : model.applicant.name,
-      time: formatWorkflowTimestamp(message.createdAt),
-      iso: message.createdAt,
-      body: message.body,
-    })),
+    entries: (session?.messages ?? []).map((message) => {
+      const entry = providerMessageEntry(message, model.applicant.name, viewer);
+      return {
+        ...entry,
+        ...(entry.authorIdentity
+          ? {
+              authorContent: (
+                <ProviderMemberIdentity identity={entry.authorIdentity} />
+              ),
+            }
+          : {}),
+        ...(entry.readerIdentity?.state === "known"
+          ? {
+              receiptContent: (
+                <span>
+                  {copy.firstReaderPrefix}{" "}
+                  <ProviderMemberIdentity identity={entry.readerIdentity} />
+                </span>
+              ),
+            }
+          : {}),
+      };
+    }),
     loadState:
       session?.messagesStatus === "error"
         ? {
@@ -65,7 +89,9 @@ function useComposerProps(
         ? copy.readOnlyText(model.applicant.name)
         : copy.sendUnavailable;
   const sendError =
-    session?.actionArea === "messages" && session.messagesStatus !== "error"
+    session?.actionArea === "messages" &&
+    session.messagesStatus !== "error" &&
+    session.actionError !== copy.readError
       ? session.actionError
       : null;
   return {
@@ -112,6 +138,43 @@ function ReadOnlyNotice({ model }: { readonly model: ApplicantWorkflowModel }) {
   );
 }
 
+function ReadState() {
+  const session = useOptionalWorkflowSession();
+  const snapshot = session?.conversationSnapshot;
+  if (!snapshot) return null;
+  return (
+    <div
+      className="flex flex-wrap items-center gap-3.5 px-card-x py-card-y text-caption text-foreground-secondary"
+      aria-label={copy.personalReviewLabel}
+    >
+      <StatusTag
+        tone={snapshot.unreadCount > 0 ? "primary" : "neutral"}
+        label={copy.agencyUnread(snapshot.unreadCount)}
+        className="dark:border-border-strong dark:text-foreground-secondary"
+      />
+      {snapshot.pendingPersonalReviewCount !== undefined ? (
+        <StatusTag
+          tone="neutral"
+          label={copy.personalPending(snapshot.pendingPersonalReviewCount)}
+        />
+      ) : null}
+      {session.actionArea === "messages" &&
+      session.actionError === copy.readError ? (
+        <>
+          <span role="status">{copy.readError}</span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => session.ensureMessages(true)}
+          >
+            {applicantWorkflowCopy.retry}
+          </Button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function MessagesSection({
   model,
 }: {
@@ -126,6 +189,7 @@ export function MessagesSection({
       sectionKey="messages"
     >
       <ReadOnlyNotice model={model} />
+      <ReadState />
       <div className={REPLY_BAND_CLASS}>
         <ApplicantReplyPermission model={model} />
       </div>
@@ -156,6 +220,7 @@ export function DedicatedProviderChat({
       accessory={<ApplicantReplyPermission model={model} />}
     >
       <ReadOnlyNotice model={model} />
+      <ReadState />
       <Conversation
         className="min-h-0 flex-1"
         scrollMode="contained"
@@ -175,6 +240,7 @@ export function MessagesPanel({
   return (
     <div className="flex min-w-0 flex-col gap-3.5">
       <ReadOnlyNotice model={model} />
+      <ReadState />
       <div className={REPLY_BAND_CLASS}>
         <ApplicantReplyPermission model={model} />
       </div>
