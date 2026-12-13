@@ -1,4 +1,5 @@
 import type { ApiRequestOptions } from "@/lib/api/client";
+import { currentMemberSchema } from "@/features/provider/member-identity/contracts";
 import { apiGet } from "@/lib/api/client";
 import {
   normalizeObjectType,
@@ -164,6 +165,7 @@ export function mapProviderListingDetail(value: unknown): ListingDetail | null {
 
   return {
     id,
+    responsibleMember: currentMemberSchema.parse(record.responsibleMember),
     title: readString(record, ["title"]) ?? "Unbenanntes Objekt",
     status: normalizeStatus(readString(record, ["status"])),
     objectType: normalizeObjectType(readString(record, ["objectType", "type"])),

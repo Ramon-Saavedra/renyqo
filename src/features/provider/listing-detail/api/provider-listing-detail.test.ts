@@ -50,6 +50,7 @@ describe("mapProviderListingDetail", () => {
         publishedAt: "2026-07-03T10:00:00.000Z",
       }),
     ).toEqual({
+      responsibleMember: null,
       id: "listing-1",
       title: "Wohnung in Berlin",
       status: "published",

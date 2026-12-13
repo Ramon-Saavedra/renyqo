@@ -1,3 +1,4 @@
+import type { CurrentMember } from "@/features/provider/member-identity/contracts";
 import type { AttentionTotals } from "@/lib/attention/types";
 import type { ObjectTypeBackend } from "@/lib/api/listings";
 
@@ -14,6 +15,7 @@ export type ListingStatus = (typeof LISTING_STATUS)[number];
 export const MAX_ACTIVE_APPLICATIONS = 5;
 
 export interface ListingOverviewItem {
+  readonly responsibleMember?: CurrentMember | null;
   readonly id: string;
   readonly displayOrder?: number | null;
   readonly title: string;

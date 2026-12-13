@@ -1,6 +1,6 @@
 import type { ApiRequestOptions } from "@/lib/api/client";
 import { z } from "zod";
-import { apiGet, apiGetBlob, apiPatchVoid, apiPost } from "@/lib/api/client";
+import { apiGetBlob, apiPatchVoid, apiPost } from "@/lib/api/client";
 import {
   DOCUMENT_REQUEST_TYPES,
   normalizeCustomLabel,
@@ -91,21 +91,7 @@ export async function requestDocumentReplacement(
   if (!parsed.success) throw new WorkspaceContractError();
 }
 
-export async function listDocumentRequests(
-  applicationId: string,
-  providerOptions?: ApiRequestOptions,
-): Promise<readonly { readonly id: string; readonly round: number }[]> {
-  const response = await apiGet<unknown>(
-    `/api/v1/provider/applications/${encodeURIComponent(applicationId)}/document-requests`,
-    providerOptions,
-  );
-  const parsed = z.array(documentRequestResponseSchema).safeParse(response);
-  if (!parsed.success) throw new WorkspaceContractError();
-  return parsed.data.map((request) => ({
-    id: request.id,
-    round: request.round,
-  }));
-}
+export { listVerificationRequirements as listDocumentRequests } from "./verification-requirements";
 
 export async function cancelDocumentRequest(
   applicationId: string,

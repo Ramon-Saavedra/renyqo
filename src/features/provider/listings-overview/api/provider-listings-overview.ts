@@ -1,4 +1,5 @@
 import type { ApiRequestOptions } from "@/lib/api/client";
+import { currentMemberSchema } from "@/features/provider/member-identity/contracts";
 import { z } from "zod";
 import { apiGet } from "@/lib/api/client";
 import { attentionTotalsSchema } from "@/lib/attention/schemas";
@@ -19,6 +20,7 @@ const FALLBACK_DATE = "1970-01-01T00:00:00.000Z";
 const PAGE_SIZE = 100;
 
 const compactListingSchema = z.object({
+  responsibleMember: currentMemberSchema.optional(),
   id: z.string().min(1),
   title: z.string().nullable(),
   city: z.string().nullable(),
@@ -71,6 +73,10 @@ function mapOverviewItem(
   const facts = details ?? {};
   return {
     id: listing.id,
+    responsibleMember:
+      listing.responsibleMember === undefined
+        ? currentMemberSchema.parse(facts.responsibleMember)
+        : listing.responsibleMember,
     ...(details
       ? { displayOrder: parseDisplayOrder(details.displayOrder) }
       : {}),

@@ -1,3 +1,4 @@
+import type { CurrentMember } from "@/features/provider/member-identity/contracts";
 import type {
   ListingImage,
   ObjectTypeBackend,
@@ -10,6 +11,7 @@ export type { ListingStatus } from "../listings-overview/types";
 export type { ListingImage } from "@/lib/api/listings";
 
 export interface ListingDetail {
+  readonly responsibleMember?: CurrentMember | null;
   readonly id: string;
   readonly title: string;
   readonly status: ListingStatus;

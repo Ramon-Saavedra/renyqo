@@ -1,3 +1,4 @@
+import type { CurrentMember } from "@/features/provider/member-identity/contracts";
 import type {
   ApplicationAttentionSummary,
   AttentionTotals,
@@ -10,6 +11,7 @@ import type { ListingStatus } from "@/features/provider/listings-overview/types"
 export type DashboardObjectStatus = ListingStatus;
 
 export interface DashboardObject {
+  readonly responsibleMember?: CurrentMember | null;
   readonly id: string;
   readonly displayOrder?: number | null;
   readonly title: string;

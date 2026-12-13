@@ -35,6 +35,7 @@ function formatDateTime(value: string | null): string | null {
 function mapDashboardObject(listing: ListingOverviewItem): DashboardObject {
   return {
     id: listing.id,
+    responsibleMember: listing.responsibleMember ?? null,
     ...(listing.displayOrder === undefined
       ? {}
       : { displayOrder: listing.displayOrder }),
