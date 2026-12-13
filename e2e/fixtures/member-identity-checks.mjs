@@ -1,3 +1,4 @@
+import { identityInkMeasurement } from "./member-identity-contrast.mjs";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -13,41 +14,7 @@ export async function verifyMemberInks({
   for (const id of MEMBER_COLOR_IDS) {
     const name = log.getByText("Palette-" + id, { exact: true });
     await name.scrollIntoViewIfNeeded();
-    const measured = await name.evaluate((element) => {
-      const ink = element.parentElement,
-        svg = ink.querySelector("svg");
-      const color = getComputedStyle(element).color;
-      const background = getComputedStyle(
-        element.closest('[role="log"]'),
-      ).backgroundColor;
-      const context = document.createElement("canvas").getContext("2d");
-      const rgb = (value) => {
-        context.clearRect(0, 0, 1, 1);
-        context.fillStyle = value;
-        context.fillRect(0, 0, 1, 1);
-        return Array.from(context.getImageData(0, 0, 1, 1).data).slice(0, 3);
-      };
-      const luminance = (values) =>
-        values
-          .map((v) => {
-            v /= 255;
-            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-          })
-          .reduce(
-            (sum, v, index) => sum + v * [0.2126, 0.7152, 0.0722][index],
-            0,
-          );
-      const text = luminance(rgb(color)),
-        surface = luminance(rgb(background));
-      return {
-        color,
-        stroke: getComputedStyle(svg).stroke,
-        contrast:
-          (Math.max(text, surface) + 0.05) / (Math.min(text, surface) + 0.05),
-        fill: svg.getAttribute("fill"),
-        hidden: svg.getAttribute("aria-hidden"),
-      };
-    });
+    const measured = await name.evaluate(identityInkMeasurement);
     const hex = MEMBER_INKS[id][scenario.dark ? "dark" : "light"];
     const rgb = hex
       .slice(1)

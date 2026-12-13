@@ -1,4 +1,5 @@
 import { Archive, FileText, Globe, MapPin, Pause, Play } from "lucide-react";
+import { ListingResponsibility } from "@/features/provider/member-identity/ListingResponsibility";
 import type { LucideIcon } from "lucide-react";
 import { DateTimeBadge } from "@/components/ui/date-time-badge/DateTimeBadge";
 import { AppIcon } from "@/components/ui/icon/AppIcon";
@@ -108,6 +109,7 @@ export function DetailHead({ listing }: DetailHeadProps) {
           />
           {listing.headerAddress}
         </span>
+        <ListingResponsibility member={listing.responsibleMember} />
       </div>
 
       {listing.objectType ? (

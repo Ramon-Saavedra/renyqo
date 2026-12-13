@@ -12,6 +12,7 @@ import {
 import type { DragEvent } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import { ListingResponsibility } from "@/features/provider/member-identity/ListingResponsibility";
 import Link from "@/features/provider/workspaces/WorkspaceLink";
 import { GripVertical, Home, Maximize2, X } from "lucide-react";
 import { Button, buttonClassWithSize } from "@/components/ui/button/Button";
@@ -222,6 +223,7 @@ function ListingPreviewContent({
         <p className="mt-1 text-caption text-foreground-tertiary">
           {object.address}
         </p>
+        <ListingResponsibility member={object.responsibleMember} />
         <p className="mt-2.5 font-mono text-caption text-foreground-tertiary">
           {metaLine}
         </p>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ListingResponsibility } from "@/features/provider/member-identity/ListingResponsibility";
 import { Home } from "lucide-react";
 import type { Ref } from "react";
 import { AppIcon } from "@/components/ui/icon/AppIcon";
@@ -33,7 +34,6 @@ const ROW_BASE_CLASS =
 const ROW_DEFAULT_CLASS = "border-border/50 hover:border-border";
 const ROW_SELECTED_CLASS =
   "border-primary ring-3 ring-primary-tint hover:border-primary";
-const ROW_INACTIVE_CLASS = "opacity-75";
 
 const ROW_CONTENT_CLASS = "flex flex-col gap-3.5 sm:flex-row sm:gap-4";
 
@@ -46,7 +46,7 @@ const THUMBNAIL_FALLBACK_CLASS =
 const DETAILS_CLASS = "min-w-0 flex-1";
 
 const MAIN_CLASS =
-  "mb-3.5 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4";
+  "mb-3.5 flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between lg:gap-4";
 
 const TITLE_BLOCK_CLASS = "flex min-w-0 flex-1 flex-col gap-1";
 
@@ -97,10 +97,10 @@ export function ListingRow({
 
   return (
     <article
+      aria-describedby={`listing-responsibility-${listing.id}`}
       className={cn(
         ROW_BASE_CLASS,
         selected ? ROW_SELECTED_CLASS : ROW_DEFAULT_CLASS,
-        isInactive && ROW_INACTIVE_CLASS,
       )}
       ref={selectedRowRef}
       data-status={listing.status}
@@ -142,6 +142,10 @@ export function ListingRow({
                   {listing.displayAddress}
                 </span>
               </div>
+              <ListingResponsibility
+                id={`listing-responsibility-${listing.id}`}
+                member={listing.responsibleMember}
+              />
             </div>
             <div className={HEADER_META_CLASS}>
               <div className={STATUS_CLUSTER_CLASS}>

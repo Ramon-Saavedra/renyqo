@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/form/Input";
+import { DocumentDecisionMetadata } from "./DocumentDecisionMetadata";
 import {
   useEffect,
   useId,
@@ -177,6 +178,9 @@ function DocumentRows({
               <span className="text-foreground-secondary">
                 {document.statusLabel}
               </span>
+              <DocumentDecisionMetadata
+                decision={session?.documentDecisions?.get(document.requestId)}
+              />
               {session &&
               ((document.canDownload && document.documentId) ||
                 (document.canReview && document.documentId) ||

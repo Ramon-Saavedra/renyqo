@@ -34,3 +34,8 @@ export const currentMemberIdentitySchema = z.object({
   displayName: z.string().trim().min(1),
   colorId: memberColorSchema.nullable().catch(null),
 });
+export type CurrentMember = z.infer<typeof currentMemberIdentitySchema>;
+// Invalid presentation must not invalidate an otherwise authorized listing.
+export const currentMemberSchema = currentMemberIdentitySchema
+  .nullable()
+  .catch(null);

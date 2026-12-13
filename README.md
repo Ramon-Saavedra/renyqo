@@ -269,6 +269,13 @@ boundary; materialize the same installed dependencies locally instead of changin
 production configuration or dependency versions. Webpack remains an explicit
 diagnostic alternative, not a replacement for the default build verification.
 
+## Provider member identity platform integration
+
+Task 03 consumes current listing responsibility and historical verification
+decision snapshots through the existing Provider identity architecture. See
+[contracts, surfaces and validation](docs/member-identity-platform-integration.md).
+Browser checks use synthetic HTTP; real Cross-Stack acceptance remains pending.
+
 ## Continuous integration
 
 Every pull request to `main` runs [`.github/workflows/pr-validation.yml`](.github/workflows/pr-validation.yml). The workflow gates the merge on:

@@ -2,6 +2,7 @@
 
 import Link from "@/features/provider/workspaces/WorkspaceLink";
 import Image from "next/image";
+import { ListingResponsibility } from "@/features/provider/member-identity/ListingResponsibility";
 import { Eye, Home, Pencil, Share2, type LucideIcon } from "lucide-react";
 import { buttonVariantClass } from "@/components/ui/button/Button";
 import { DASHBOARD_PRIMARY_COLOR_CLASS } from "../dashboard-button";
@@ -127,6 +128,7 @@ export function SelectedObjectCard({ object }: SelectedObjectCardProps) {
               <p className="text-body text-foreground-secondary">
                 {object.address}
               </p>
+              <ListingResponsibility member={object.responsibleMember} />
             </div>
           </div>
         </div>

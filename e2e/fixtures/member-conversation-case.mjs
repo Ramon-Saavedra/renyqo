@@ -252,6 +252,12 @@ export function memberConversationCase({
         ),
       };
       messages.push(payload);
+    } else if (pathname.endsWith("/verification-requirements")) {
+      payload = {
+        items: [],
+        pagination: { limit: 100, hasMore: false, nextCursor: null },
+        totalCount: 0,
+      };
     } else if (pathname.endsWith("/document-requests")) payload = [];
     else if (pathname.endsWith("/unread-count")) payload = { unreadCount: 0 };
     else {

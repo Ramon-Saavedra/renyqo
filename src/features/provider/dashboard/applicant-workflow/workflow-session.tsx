@@ -8,7 +8,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -21,9 +20,10 @@ import type {
 } from "./api/conversation";
 import type { ActivityPageItem } from "./api/activity";
 import { useWorkflowActivity } from "./hooks/useWorkflowActivity";
+import { useDocumentMetadata } from "./hooks/useDocumentMetadata";
+import type { VerificationDecision } from "./api/verification-requirements";
 import {
   createDocumentRequests,
-  listDocumentRequests,
   openDocumentContent,
   requestDocumentReplacement,
   reviewDocument,
@@ -70,6 +70,7 @@ interface WorkflowSessionValue {
   readonly activityCursor: string | null;
   readonly activityStatus: LoadStatus;
   readonly documentRounds: ReadonlyMap<string, number> | null;
+  readonly documentDecisions: ReadonlyMap<string, VerificationDecision> | null;
   readonly ensureMessages: (retry?: boolean) => void;
   readonly sendMessage: (body: string) => Promise<ActionResult>;
   readonly requestDocuments: (
@@ -149,10 +150,10 @@ function ScopedWorkflowSession({
   const [actionArea, setActionArea] = useState<ActionArea | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [cancelling, setCancelling] = useState(false);
-  const [documentRounds, setDocumentRounds] = useState<ReadonlyMap<
-    string,
-    number
-  > | null>(null);
+  const { documentRounds, documentDecisions } = useDocumentMetadata(
+    workspace.application.id,
+    workspace.asOf,
+  );
   const activity = useWorkflowActivity(model.applicationId, workspace.asOf);
   const actionLock = useRef(false);
   const messaging = useProviderConversation({
@@ -188,22 +189,6 @@ function ScopedWorkflowSession({
   );
   const proposalAttempt = useRef<IdempotentAttempt | null>(null);
   const rescheduleAttempt = useRef<IdempotentAttempt | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    void listDocumentRequests(workspace.application.id, providerOptions)
-      .then((requests) => {
-        if (cancelled) return;
-        setDocumentRounds(
-          new Map(requests.map((request) => [request.id, request.round])),
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setDocumentRounds(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [workspace.application.id, workspace.asOf, providerOptions]);
 
   const runAction = useCallback(
     async (
@@ -266,6 +251,7 @@ function ScopedWorkflowSession({
       activityCursor: activity.cursor,
       activityStatus: activity.status,
       documentRounds,
+      documentDecisions,
       ensureMessages,
       sendMessage,
       requestDocuments,
@@ -430,6 +416,7 @@ function ScopedWorkflowSession({
       acting,
       activity,
       documentRounds,
+      documentDecisions,
       ensureMessages,
       messages,
       messagesStatus,
