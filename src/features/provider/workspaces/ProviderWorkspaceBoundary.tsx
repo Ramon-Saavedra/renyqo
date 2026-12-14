@@ -41,9 +41,7 @@ function WorkspaceBoundary({ children }: { children: ReactNode }) {
     [router],
   );
   useEffect(() => {
-    setProviderWorkspaceRebootstrap(
-      () => () => setReload((value) => value + 1),
-    );
+    setProviderWorkspaceRebootstrap(() => setReload((value) => value + 1));
     return () => setProviderWorkspaceRebootstrap(null);
   }, []);
   useEffect(() => {

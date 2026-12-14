@@ -1,11 +1,12 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProviderWorkspaceBoundary } from "./ProviderWorkspaceBoundary";
 import { WorkspaceSwitcher } from "./WorkspaceSwitcher";
 import { useProviderWorkspace } from "./scope-context";
@@ -17,6 +18,18 @@ import {
   workspaceA,
   workspaceB,
 } from "./testing/workspace-fixture";
+import type * as workspaceApi from "./api";
+import { recoverRealtimeSession } from "@/lib/realtime/session-guard";
+import {
+  disconnectRealtime,
+  isRealtimeReconnectionPaused,
+} from "@/lib/realtime/client";
+import {
+  getProviderRealtimeBinding,
+  providerEnvelopeMatches,
+  requestProviderWorkspaceRebootstrap,
+} from "./realtime-scope";
+
 vi.mock("./api", () => ({
   discoverWorkspaces: vi.fn(),
   readCurrentWorkspace: vi.fn(),
@@ -57,6 +70,12 @@ beforeEach(() => {
   router.replace.mockReset().mockImplementation(navigate);
   window.history.replaceState(null, "", "/provider/dashboard");
 });
+afterEach(() => {
+  cleanup();
+  disconnectRealtime();
+  vi.unstubAllGlobals();
+});
+
 describe("provider workspace boundary", () => {
   it("keeps operational content unmounted until explicit multi-workspace selection", async () => {
     render(
@@ -128,4 +147,96 @@ describe("provider workspace boundary", () => {
     expect(screen.getByText("Applicant content")).toBeTruthy();
     expect(discoverWorkspaces).not.toHaveBeenCalled();
   });
+
+  it.each([403, 404])(
+    "rebootstraps through the real registration and removes revoked scope on HTTP %s",
+    async (status) => {
+      // Keep recovery, registry, bootstrap, client state and API parsing real.
+      // Only the HTTP transport and Next navigation are replaced.
+      const api = await vi.importActual<typeof workspaceApi>("./api");
+      vi.mocked(discoverWorkspaces).mockImplementation(api.discoverWorkspaces);
+      vi.mocked(readCurrentWorkspace).mockImplementation(
+        api.readCurrentWorkspace,
+      );
+      const discoveryResponse = deferred<Response>();
+      let revoked = false;
+      let discoveryRequests = 0;
+      const fetch = vi.fn<typeof globalThis.fetch>(async (input, options) => {
+        const url = String(input);
+        if (url.endsWith("/api/v1/auth/me"))
+          return Response.json({
+            id: "provider-1",
+            name: "Provider",
+            email: "provider@example.invalid",
+            role: "provider",
+            providerType: "company",
+            companyName: "Example",
+          });
+        if (url.endsWith("/api/v1/provider/workspaces")) {
+          discoveryRequests += 1;
+          return discoveryRequests === 1
+            ? Response.json([discovery()])
+            : discoveryResponse.promise;
+        }
+        if (url.endsWith("/api/v1/provider/workspaces/current")) {
+          expect(new Headers(options?.headers).get("x-workspace-id")).toBe(
+            workspaceA,
+          );
+          return revoked
+            ? Response.json({ message: "Workspace unavailable" }, { status })
+            : Response.json(current());
+        }
+        throw new Error("Unexpected request: " + url);
+      });
+      vi.stubGlobal("fetch", fetch);
+      window.history.replaceState(
+        null,
+        "",
+        "/provider/dashboard?workspaceId=" + workspaceA,
+      );
+      const { unmount } = render(
+        <ProviderWorkspaceBoundary>
+          <OperationalView />
+        </ProviderWorkspaceBoundary>,
+      );
+      await screen.findByTestId("scope");
+      const staleBinding = {
+        workspaceId: workspaceA,
+        membershipId: workspaceA,
+      };
+      expect(getProviderRealtimeBinding()).toEqual(staleBinding);
+      expect(providerEnvelopeMatches(staleBinding)).toBe(true);
+      const oldSignal =
+        vi.mocked(readCurrentWorkspace).mock.calls[0]?.[0].signal;
+
+      revoked = true;
+      await act(async () => {
+        await recoverRealtimeSession("provider");
+      });
+      expect(discoveryRequests).toBe(2);
+      expect(screen.queryByTestId("scope")).toBeNull();
+      expect(screen.getByRole("status").textContent).toContain("wird geladen");
+      expect(oldSignal?.aborted).toBe(true);
+      expect(getProviderRealtimeBinding()).toBeNull();
+      expect(providerEnvelopeMatches(staleBinding)).toBe(false);
+      expect(isRealtimeReconnectionPaused()).toBe(true);
+
+      // Discovery now excludes the revoked workspace; it must never remount.
+      await act(async () => {
+        discoveryResponse.resolve(Response.json([discovery(workspaceB)]));
+      });
+      expect(screen.getByRole("alert").textContent).toContain(
+        "nicht verfügbar",
+      );
+      expect(screen.queryByTestId("scope")).toBeNull();
+      expect(getProviderRealtimeBinding()).toBeNull();
+      expect(readCurrentWorkspace).toHaveBeenCalledTimes(2);
+
+      unmount();
+      const requestsAfterUnmount = fetch.mock.calls.length;
+      act(() => requestProviderWorkspaceRebootstrap());
+      expect(fetch).toHaveBeenCalledTimes(requestsAfterUnmount);
+      expect(getProviderRealtimeBinding()).toBeNull();
+    },
+  );
 });
