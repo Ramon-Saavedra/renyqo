@@ -6,6 +6,7 @@ import {
   scheduleConversationMessage,
   scheduleConversationSummary,
   scheduleListingApplicationsChanged,
+  scheduleViewingChanged,
 } from "@/lib/realtime/attention";
 import { WorkspaceInaccessibleError } from "../api/workspace";
 import type * as workspaceApi from "../api/workspace";
@@ -36,7 +37,7 @@ describe("provider workspace realtime refresh", () => {
     vi.clearAllMocks();
   });
 
-  it("reloads the open workspace for summary events only", async () => {
+  it("refreshes shared attention without a full workspace reload for message hints", async () => {
     const { result } = renderHook(() => useApplicantWorkspace("application-1"));
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(getApplicantWorkspace).toHaveBeenCalledTimes(1);
@@ -46,13 +47,29 @@ describe("provider workspace realtime refresh", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REALTIME_COALESCE_MS);
     });
-    expect(getApplicantWorkspace).toHaveBeenCalledTimes(1);
+    expect(getApplicantWorkspace).toHaveBeenCalledTimes(2);
+    expect(result.current.state.status).toBe("ready");
 
     scheduleConversationSummary("provider", "application-1");
     await act(async () => {
       await vi.advanceTimersByTimeAsync(REALTIME_COALESCE_MS);
     });
-    expect(getApplicantWorkspace).toHaveBeenCalledTimes(2);
+    expect(getApplicantWorkspace).toHaveBeenCalledTimes(3);
+    expect(result.current.state.status).toBe("ready");
+  });
+
+  it("reloads the open workspace for viewing hints", async () => {
+    const { result } = renderHook(() => useApplicantWorkspace("application-1"));
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+    getApplicantWorkspace.mockClear();
+
+    vi.useFakeTimers();
+    scheduleViewingChanged("provider", "application-1", "listing-1");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REALTIME_COALESCE_MS);
+    });
+    expect(getApplicantWorkspace).toHaveBeenCalledTimes(1);
+    expect(result.current.state.status).toBe("ready");
   });
 
   it("drops the open workspace when the refetch is no longer authorized", async () => {
@@ -78,5 +95,38 @@ describe("provider workspace realtime refresh", () => {
     expect(window.location.search).toBe(
       "?listingId=listing-1&section=messages",
     );
+  });
+  it("retains newer realtime attention when an older full reload finishes later", async () => {
+    const { result } = renderHook(() => useApplicantWorkspace("application-1"));
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+    let resolveFull!: (
+      value: ReturnType<typeof createApplicantWorkspace>,
+    ) => void;
+    const full = new Promise<ReturnType<typeof createApplicantWorkspace>>(
+      (resolve) => {
+        resolveFull = resolve;
+      },
+    );
+    const newer = createApplicantWorkspace();
+    newer.attention.actionableUnreadMessageCount = 4;
+    getApplicantWorkspace
+      .mockReturnValueOnce(full)
+      .mockResolvedValueOnce(newer);
+    act(() => result.current.reload());
+    vi.useFakeTimers();
+    scheduleConversationMessage("provider", "application-1");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(REALTIME_COALESCE_MS);
+    });
+    const older = createApplicantWorkspace();
+    older.attention.actionableUnreadMessageCount = 1;
+    older.documentsSummary.counts.reviewRequiredCount = 7;
+    await act(async () => {
+      resolveFull(older);
+    });
+    const state = result.current.state;
+    if (state.status !== "ready") throw new Error("Workspace not ready");
+    expect(state.workspace.attention.actionableUnreadMessageCount).toBe(4);
+    expect(state.workspace.documentsSummary.counts.reviewRequiredCount).toBe(7);
   });
 });

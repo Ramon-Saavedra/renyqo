@@ -18,9 +18,7 @@ export function useViewingSnapshot(
   const owner = side === "provider" ? scopedOwner : undefined;
   const subscribe = useCallback(
     (listener: () => void) =>
-      owner
-        ? owner.subscribeViewingSnapshot(applicationId, listener)
-        : subscribeViewingSnapshotSession(applicationId, listener),
+      subscribeViewingSnapshotSession(applicationId, listener, owner),
     [applicationId, owner],
   );
   const state = useSyncExternalStore(
@@ -38,18 +36,5 @@ export function useViewingSnapshot(
       : ensureViewingSnapshot(applicationId, side));
   }, [applicationId, side, owner]);
 
-  useEffect(() => {
-    if (!owner) return;
-    const refresh = () => {
-      if (document.visibilityState === "visible")
-        void owner.refetchViewingSnapshot(applicationId, side);
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [owner, applicationId, side]);
   return state;
 }

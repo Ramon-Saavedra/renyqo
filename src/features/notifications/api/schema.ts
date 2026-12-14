@@ -19,7 +19,7 @@ export const notificationTargetSchema = z.object({
   action: z.literal("OPEN_HISTORY"),
 });
 
-export const notificationSchema = z.object({
+const notificationBaseSchema = z.object({
   id: z.string().min(1),
   type: z.string().min(1),
   category: z.enum(NOTIFICATION_CATEGORIES),
@@ -30,6 +30,20 @@ export const notificationSchema = z.object({
   expiresAt: instantSchema,
   target: notificationTargetSchema,
 });
+
+export const applicantNotificationSchema = notificationBaseSchema.strict();
+
+export const providerNotificationSchema = notificationBaseSchema
+  .extend({
+    workspaceId: z.string().uuid(),
+    membershipId: z.string().uuid(),
+  })
+  .strict();
+
+export const notificationSchema = z.union([
+  applicantNotificationSchema,
+  providerNotificationSchema,
+]);
 
 export const notificationCursorSchema = z.object({
   beforeCreatedAt: instantSchema,
@@ -64,3 +78,15 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 export type NotificationItem = z.infer<typeof notificationSchema>;
 export type NotificationList = z.infer<typeof notificationListSchema>;
 export type NotificationUnread = z.infer<typeof notificationUnreadSchema>;
+
+export function notificationMatchesScope(
+  item: NotificationItem,
+  workspaceId: string,
+  membershipId: string,
+): boolean {
+  if (!("workspaceId" in item)) return false;
+  return (
+    item.workspaceId.toLowerCase() === workspaceId.toLowerCase() &&
+    item.membershipId.toLowerCase() === membershipId.toLowerCase()
+  );
+}

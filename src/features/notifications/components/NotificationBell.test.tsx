@@ -9,6 +9,10 @@ import {
 import { formatDateTime } from "@/features/applicant/applications/model/format-date";
 import type { NotificationItem, NotificationList } from "../api/schema";
 import { notificationCopy } from "../copy";
+import {
+  WorkspaceFixture,
+  workspaceA,
+} from "@/features/provider/workspaces/testing/workspace-fixture";
 import { NotificationBell } from "./NotificationBell";
 import { NotificationInbox } from "./NotificationInbox";
 
@@ -238,15 +242,21 @@ describe("NotificationBell", () => {
 
     expect(await screen.findByText("Neuer Terminvorschlag")).toBeTruthy();
     expect(screen.queryByText("Bewerbung abgelehnt")).toBeNull();
-    expect(listNotifications).toHaveBeenLastCalledWith({
-      limit: 25,
-      category: "VIEWING",
-    });
+    expect(listNotifications).toHaveBeenLastCalledWith(
+      {
+        limit: 25,
+        category: "VIEWING",
+      },
+      undefined,
+    );
     expect(screen.getByText("4")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Alle" }));
     await screen.findByText("Bewerbung abgelehnt");
-    expect(listNotifications).toHaveBeenLastCalledWith({ limit: 25 });
+    expect(listNotifications).toHaveBeenLastCalledWith(
+      { limit: 25 },
+      undefined,
+    );
   });
 
   it("loads the application category", async () => {
@@ -263,10 +273,13 @@ describe("NotificationBell", () => {
     await user.click(screen.getByRole("button", { name: "Bewerbungen" }));
 
     expect(await screen.findByText("Bewerbung abgelehnt")).toBeTruthy();
-    expect(listNotifications).toHaveBeenLastCalledWith({
-      limit: 25,
-      category: "APPLICATION",
-    });
+    expect(listNotifications).toHaveBeenLastCalledWith(
+      {
+        limit: 25,
+        category: "APPLICATION",
+      },
+      undefined,
+    );
   });
 
   it("shows an empty documents category", async () => {
@@ -318,7 +331,7 @@ describe("NotificationBell", () => {
     );
 
     await waitFor(() => {
-      expect(markNotificationRead).toHaveBeenCalledWith(viewing.id);
+      expect(markNotificationRead).toHaveBeenCalledWith(viewing.id, undefined);
     });
     await waitFor(() => {
       expect(
@@ -350,7 +363,7 @@ describe("NotificationBell", () => {
     await user.click(screen.getByRole("button", { name: "Alle als gelesen" }));
 
     await waitFor(() => {
-      expect(markAllNotificationsRead).toHaveBeenCalledWith(AT);
+      expect(markAllNotificationsRead).toHaveBeenCalledWith(AT, undefined);
     });
     expect(markAllNotificationsRead).not.toHaveBeenCalledWith(
       expect.stringMatching(/2027/),
@@ -370,11 +383,14 @@ describe("NotificationBell", () => {
     await user.click(screen.getByRole("button", { name: "Weitere laden" }));
 
     expect(await screen.findByText("Termin bestätigt")).toBeTruthy();
-    expect(listNotifications).toHaveBeenLastCalledWith({
-      limit: 25,
-      beforeCreatedAt: AT,
-      beforeId: viewing.id,
-    });
+    expect(listNotifications).toHaveBeenLastCalledWith(
+      {
+        limit: 25,
+        beforeCreatedAt: AT,
+        beforeId: viewing.id,
+      },
+      undefined,
+    );
     for (const [query] of listNotifications.mock.calls) {
       const cursor = query as {
         beforeCreatedAt?: string;
@@ -485,14 +501,27 @@ describe("NotificationBell", () => {
   });
 
   it("opens the provider listing from the stored target", async () => {
-    render(<NotificationBell role="provider" />);
+    const providerViewing: NotificationItem = {
+      ...viewing,
+      workspaceId: workspaceA,
+      membershipId: workspaceA,
+    };
+    listNotifications.mockResolvedValue(page([providerViewing]));
+    render(
+      <WorkspaceFixture>
+        <NotificationBell role="provider" />
+      </WorkspaceFixture>,
+    );
     const user = await openBell();
     const link = await screen.findByRole("link", {
       name: /Neuer Terminvorschlag/,
     });
-    expect(link.getAttribute("href")).toBe(
-      "/provider/applications/application-1?listingId=listing-1&section=viewing&activityId=notification-1-activity",
-    );
+    const href = new URL(link.getAttribute("href")!, "https://renyqo.invalid");
+    expect(href.pathname).toBe("/provider/applications/application-1");
+    expect(href.searchParams.get("workspaceId")).toBe(workspaceA);
+    expect(href.searchParams.get("listingId")).toBe("listing-1");
+    expect(href.searchParams.get("section")).toBe("viewing");
+    expect(href.searchParams.get("activityId")).toBe("notification-1-activity");
 
     await user.click(link);
     expect(selectDashboardListing).toHaveBeenCalledWith("listing-1");

@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   messagingRuntime,
+  loadProviderE2eFixtures,
   api,
   front,
 } from "../fixtures/team-messaging-runtime.mjs";
@@ -13,6 +14,8 @@ import {
   members,
 } from "../fixtures/member-platform-case.mjs";
 import { identityInkMeasurement } from "../fixtures/member-identity-contrast.mjs";
+import { ensureE2eBuild } from "../fixtures/ensure-e2e-build.mjs";
+ensureE2eBuild({ realtime: false });
 const out = path.resolve(
   process.env.E2E_OUTPUT_DIR ?? ".tmp/task03-identity/browser",
 );
@@ -27,7 +30,9 @@ const user = {
   companyName: "Hausverwaltung am Park",
 };
 await mkdir(out, { recursive: true });
-const runtime = await messagingRuntime(out, user);
+const fixtures = await loadProviderE2eFixtures();
+const fixtureRegistry = { current: null };
+const runtime = await messagingRuntime(out, fixtures, fixtureRegistry);
 const results = [];
 const variants =
   probe || resilience
@@ -64,6 +69,7 @@ try {
       errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const fixture = platformCase(runtime, user);
+    fixtureRegistry.current = fixture;
     await page.route(api + "/**", fixture.respond);
     const palette = {
       ids: runtime.MEMBER_COLOR_IDS,

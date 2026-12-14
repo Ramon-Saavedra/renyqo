@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const nodeTestFiles = [
   "src/lib/api/**/*.test.ts",
+  "src/lib/realtime/client.transport.test.ts",
   "src/lib/utils/cn.test.ts",
   "src/features/auth/utils/**/*.test.ts",
   "src/features/provider/dashboard/api/**/*.test.ts",

@@ -96,10 +96,12 @@ export function getNotificationUnreadCount(
 
 export async function markNotificationRead(
   notificationId: string,
+  options?: ApiRequestOptions,
 ): Promise<Pick<NotificationItem, "id" | "readAt">> {
   const response = await apiPost<unknown>(
     `/api/v1/me/notifications/${encodeURIComponent(notificationId)}/read`,
     {},
+    options,
   );
   const parsed = notificationReadSchema.safeParse(response);
   if (!parsed.success) throw new NotificationContractError();
@@ -108,14 +110,19 @@ export async function markNotificationRead(
 
 export async function markAllNotificationsRead(
   throughCreatedAt: string,
+  options?: ApiRequestOptions,
 ): Promise<{ readonly markedCount: number }> {
   const cutoff = instantSchema.safeParse(throughCreatedAt);
   if (!cutoff.success) {
     throw new NotificationContractError("Invalid notification read cutoff");
   }
-  const response = await apiPost<unknown>("/api/v1/me/notifications/read-all", {
-    throughCreatedAt: cutoff.data,
-  });
+  const response = await apiPost<unknown>(
+    "/api/v1/me/notifications/read-all",
+    {
+      throughCreatedAt: cutoff.data,
+    },
+    options,
+  );
   const parsed = notificationReadAllSchema.safeParse(response);
   if (!parsed.success) throw new NotificationContractError();
   return parsed.data;

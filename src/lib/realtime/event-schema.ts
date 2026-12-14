@@ -6,15 +6,24 @@ const envelope = {
   occurredAt: z.string().datetime(),
 };
 
+const providerContext = {
+  workspaceId: z.string().uuid(),
+  membershipId: z.string().uuid(),
+};
+
 const conversationScope = {
   ...envelope,
   applicationId: z.string().min(1),
   conversationId: z.string().min(1),
+  workspaceId: providerContext.workspaceId.optional(),
+  membershipId: providerContext.membershipId.optional(),
 };
 
 const applicationScope = {
   ...envelope,
   applicationId: z.string().min(1),
+  workspaceId: providerContext.workspaceId.optional(),
+  membershipId: providerContext.membershipId.optional(),
 };
 
 export const domainEventSchema = z.discriminatedUnion("type", [
@@ -43,6 +52,14 @@ export const domainEventSchema = z.discriminatedUnion("type", [
     }),
   }),
   z.strictObject({
+    ...conversationScope,
+    type: z.literal("conversation.member-review.changed"),
+    payload: z.strictObject({
+      membershipId: z.string().uuid(),
+      throughSequence: z.number().int().positive(),
+    }),
+  }),
+  z.strictObject({
     ...applicationScope,
     type: z.literal("application.viewing.changed"),
     payload: z.strictObject({
@@ -62,12 +79,16 @@ export const domainEventSchema = z.discriminatedUnion("type", [
     ...envelope,
     type: z.literal("listing.applications.changed"),
     listingId: z.string().min(1),
+    workspaceId: providerContext.workspaceId.optional(),
+    membershipId: providerContext.membershipId.optional(),
     payload: z.strictObject({}),
   }),
   z.strictObject({
     ...envelope,
     type: z.literal("notifications.changed"),
     userId: z.string().min(1),
+    workspaceId: providerContext.workspaceId.optional(),
+    membershipId: providerContext.membershipId.optional(),
     payload: z.strictObject({}),
   }),
 ]);

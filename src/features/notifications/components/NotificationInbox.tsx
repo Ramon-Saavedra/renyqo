@@ -36,7 +36,7 @@ export function NotificationInbox({
 }) {
   const [filter, setFilter] = useState<NotificationFilter>("all");
   const category = filter === "all" || filter === "unread" ? null : filter;
-  const list = useNotificationList(true, category);
+  const list = useNotificationList(role, true, category);
   const visible =
     filter === "unread"
       ? list.items.filter((item) => item.readAt === null)
@@ -123,7 +123,7 @@ export function NotificationInbox({
                       <li key={item.id}>
                         <NotificationRow
                           item={item}
-                          href={notificationHref(role, item.target)}
+                          href={notificationHref(role, item.target, item)}
                           onOpen={() => {
                             if (role === "provider") {
                               selectDashboardListing(item.target.listingId);

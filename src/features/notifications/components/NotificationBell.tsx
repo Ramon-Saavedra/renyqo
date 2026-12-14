@@ -19,7 +19,7 @@ export function NotificationBell({
 }: {
   readonly role: GlobalAttentionRole;
 }) {
-  const unread = useNotificationUnreadCount();
+  const unread = useNotificationUnreadCount(role);
   const count = unread.count ?? 0;
   const label =
     count > 0

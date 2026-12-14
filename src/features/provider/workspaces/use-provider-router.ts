@@ -15,14 +15,14 @@ export function useProviderRouter() {
     return {
       ...router,
       push: (...[href, options]: Parameters<typeof router.push>) => {
-        if (!scope?.requestOptions?.signal?.aborted)
-          options ? router.push(bind(href), options) : router.push(bind(href));
+        if (scope?.requestOptions?.signal?.aborted) return;
+        if (options !== undefined) router.push(bind(href), options);
+        else router.push(bind(href));
       },
       replace: (...[href, options]: Parameters<typeof router.replace>) => {
-        if (!scope?.requestOptions?.signal?.aborted) {
-          if (options) router.replace(bind(href), options);
-          else router.replace(bind(href));
-        }
+        if (scope?.requestOptions?.signal?.aborted) return;
+        if (options !== undefined) router.replace(bind(href), options);
+        else router.replace(bind(href));
       },
     };
   }, [router, scope]);
