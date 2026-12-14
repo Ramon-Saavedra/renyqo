@@ -247,4 +247,28 @@ describe("realtime attention", () => {
       "?listingId=listing-1&section=viewing&proposalId=proposal-1",
     );
   });
+
+  it.each(["message-first", "message-last", "summary-first", "summary-last"])(
+    "resync subsumes partial attention IDs (%s)",
+    (order) => {
+      const notice = vi.fn();
+      const unsubscribe = subscribeConversationAttention(notice);
+      if (order === "message-first")
+        scheduleConversationMessage("provider", "application-1");
+      if (order === "summary-first")
+        scheduleConversationSummary("provider", "application-1");
+      scheduleRealtimeResync("provider");
+      if (order === "summary-last")
+        scheduleConversationSummary("provider", "application-1");
+      if (order === "message-last")
+        scheduleConversationMessage("provider", "application-1");
+      vi.advanceTimersByTime(REALTIME_COALESCE_MS);
+      expect(notice).toHaveBeenCalledOnce();
+      expect(notice.mock.calls[0]?.[0]).toMatchObject({
+        refreshAllSummaries: true,
+        attentionApplicationIds: [],
+      });
+      unsubscribe();
+    },
+  );
 });

@@ -3,7 +3,7 @@ import { publishEmbeddedViewingProjection } from "@/features/viewing-workflow/sn
 import { useOptionalProviderWorkspace } from "@/features/provider/workspaces/scope-context";
 import { withProviderOptions } from "@/features/provider/workspaces/request-scope";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   noticeRefreshesApplication,
@@ -37,7 +37,6 @@ export function useApplicantWorkspace(applicationId: string): {
   const [state, setState] = useState<WorkspaceLoadState>({ status: "loading" });
   const [trackedApplicationId, setTrackedApplicationId] =
     useState(applicationId);
-  const attentionGeneration = useRef(0);
 
   if (trackedApplicationId !== applicationId) {
     setTrackedApplicationId(applicationId);
@@ -52,66 +51,71 @@ export function useApplicantWorkspace(applicationId: string): {
   }, []);
 
   useEffect(() => {
-    attentionGeneration.current += 1;
-  }, [applicationId, scopeKey]);
+    const controller = new AbortController();
+    let active = true;
+    let attentionController: AbortController | null = null;
+    // Only successful HTTP observations may supersede this full request's
+    // attention fields. Starting or failing a partial request is not evidence.
+    let attentionObservation: ApplicantWorkspace | null = null;
+    const isCurrent = (request: AbortController) =>
+      active && !request.signal.aborted && !providerOptions?.signal?.aborted;
+    const revokeAccess = () => {
+      active = false;
+      controller.abort();
+      attentionController?.abort();
+      setState({ status: "inaccessible" });
+    };
 
-  useEffect(() => {
-    return subscribeConversationAttention((notice) => {
-      if (noticeRefreshesWorkspaceAttention(notice, applicationId)) {
-        const requestId = ++attentionGeneration.current;
-        const capturedScope = scopeKey;
-        void getApplicantWorkspace(
-          applicationId,
-          withProviderOptions(providerOptions),
-        )
-          .then((workspace) => {
-            if (requestId !== attentionGeneration.current) return;
-            if (capturedScope !== scopeKey) return;
-            setState((current) => {
-              if (current.status !== "ready") return current;
-              return {
-                status: "ready",
-                workspace: mergeWorkspaceAttentionFields(
-                  current.workspace,
-                  workspace,
-                ),
-              };
-            });
-          })
-          .catch((error: unknown) => {
-            if (requestId !== attentionGeneration.current) return;
-            if (capturedScope !== scopeKey) return;
-            if (error instanceof WorkspaceInaccessibleError) {
-              setState({ status: "inaccessible" });
-            }
-          });
-        return;
-      }
+    const unsubscribe = subscribeConversationAttention((notice) => {
+      if (!isCurrent(controller)) return;
+      // A full invalidation subsumes attention when events share a flush.
       if (
-        !noticeRefreshesApplication(
+        noticeRefreshesApplication(
           notice,
           applicationId,
           viewingOwner?.cachedViewingListingId(applicationId) ?? null,
         )
       ) {
+        reload();
         return;
       }
-      reload();
+      if (!noticeRefreshesWorkspaceAttention(notice, applicationId)) return;
+
+      attentionController?.abort();
+      const request = new AbortController();
+      attentionController = request;
+      void getApplicantWorkspace(
+        applicationId,
+        withProviderOptions(providerOptions, { signal: request.signal }),
+      )
+        .then((workspace) => {
+          if (!isCurrent(request)) return;
+          attentionObservation = workspace;
+          setState((current) => {
+            if (current.status !== "ready") return current;
+            return {
+              status: "ready",
+              workspace: mergeWorkspaceAttentionFields(
+                current.workspace,
+                workspace,
+              ),
+            };
+          });
+        })
+        .catch((error: unknown) => {
+          if (!isCurrent(request)) return;
+          if (error instanceof WorkspaceInaccessibleError) revokeAccess();
+        });
     });
-  }, [applicationId, providerOptions, reload, scopeKey, viewingOwner]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    const capturedScope = scopeKey;
-    const capturedAttentionGeneration = attentionGeneration.current;
-
+    // Each full refresh owns its subscription and partial requests. Cleanup
+    // aborts older partial work even if its transport resolves after abort.
     void getApplicantWorkspace(
       applicationId,
       withProviderOptions(providerOptions, { signal: controller.signal }),
     )
       .then((workspace) => {
-        if (!active || capturedScope !== scopeKey) return;
+        if (!isCurrent(controller)) return;
         if (viewingOwner)
           publishEmbeddedViewingProjection(
             applicationId,
@@ -119,20 +123,18 @@ export function useApplicantWorkspace(applicationId: string): {
             "provider",
             viewingOwner,
           );
-        setState((current) => ({
+        setState({
           status: "ready",
-          workspace:
-            current.status === "ready" &&
-            capturedAttentionGeneration !== attentionGeneration.current
-              ? mergeWorkspaceAttentionFields(workspace, current.workspace)
-              : workspace,
-        }));
+          workspace: attentionObservation
+            ? mergeWorkspaceAttentionFields(workspace, attentionObservation)
+            : workspace,
+        });
       })
       .catch((error: unknown) => {
-        if (!active || capturedScope !== scopeKey) return;
+        if (!isCurrent(controller)) return;
         if (error instanceof ApiError && error.kind === "cancelled") return;
         if (error instanceof WorkspaceInaccessibleError) {
-          setState({ status: "inaccessible" });
+          revokeAccess();
           return;
         }
         setState({
@@ -144,9 +146,18 @@ export function useApplicantWorkspace(applicationId: string): {
 
     return () => {
       active = false;
+      unsubscribe();
       controller.abort();
+      attentionController?.abort();
     };
-  }, [applicationId, reloadKey, providerOptions, scopeKey, viewingOwner]);
+  }, [
+    applicationId,
+    reloadKey,
+    providerOptions,
+    reload,
+    scopeKey,
+    viewingOwner,
+  ]);
 
   return { state, reload };
 }

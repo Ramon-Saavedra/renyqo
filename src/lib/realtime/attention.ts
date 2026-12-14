@@ -112,7 +112,9 @@ export function scheduleConversationMessage(
   if (!resolved) return;
   const next = ensurePending(resolved);
   next.refreshLists = true;
-  if (resolved === "provider") next.attentionIds.add(applicationId);
+  if (resolved === "provider" && !next.refreshAllSummaries) {
+    next.attentionIds.add(applicationId);
+  }
   if (
     next.refreshAllSummaries ||
     next.catchUpAll ||
@@ -134,7 +136,7 @@ export function scheduleConversationSummary(
   const next = ensurePending(resolved);
   next.refreshLists = true;
   if (resolved === "provider") {
-    next.attentionIds.add(applicationId);
+    if (!next.refreshAllSummaries) next.attentionIds.add(applicationId);
     if (!next.refreshAllSummaries && !next.catchUpAll) {
       next.catchUpIds.add(applicationId);
     }
@@ -169,6 +171,7 @@ export function scheduleRealtimeResync(role: string): void {
   next.refreshAllSummaries = true;
   next.refreshNotifications = true;
   next.summaryIds.clear();
+  next.attentionIds.clear();
   next.catchUpAll = true;
   next.catchUpIds.clear();
   arm();
