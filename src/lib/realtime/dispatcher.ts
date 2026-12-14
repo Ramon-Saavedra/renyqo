@@ -4,6 +4,7 @@ import { rememberEvent } from "./recent-events";
 export interface DomainEventPorts {
   readonly message: (applicationId: string) => void;
   readonly summary: (applicationId: string) => void;
+  readonly memberReview: (applicationId: string) => void;
   readonly viewing: (applicationId: string, listingId: string) => void;
   readonly lifecycle: (applicationId: string, listingId: string) => void;
   readonly listing: (listingId: string) => void;
@@ -24,6 +25,9 @@ export function dispatchDomainEvent(
     case "conversation.reply-permission.changed":
     case "conversation.read.advanced":
       ports.summary(event.applicationId);
+      return;
+    case "conversation.member-review.changed":
+      ports.memberReview(event.applicationId);
       return;
     case "application.viewing.changed":
       ports.viewing(event.applicationId, event.payload.listingId);

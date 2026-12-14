@@ -21,6 +21,10 @@ import {
   workspaceSwitchHref,
 } from "./navigation";
 import { WorkspaceSelector } from "./WorkspaceSelector";
+import {
+  setProviderRealtimeBinding,
+  setProviderWorkspaceRebootstrap,
+} from "./realtime-scope";
 
 function WorkspaceBoundary({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -36,6 +40,10 @@ function WorkspaceBoundary({ children }: { children: ReactNode }) {
     },
     [router],
   );
+  useEffect(() => {
+    setProviderWorkspaceRebootstrap(() => setReload((value) => value + 1));
+    return () => setProviderWorkspaceRebootstrap(null);
+  }, []);
   useEffect(() => {
     if (state.status === "ready" && !candidate)
       router.replace(
@@ -111,6 +119,16 @@ function ScopedWorkspace({
     [value.requestOptions],
   );
   useEffect(() => () => viewingOwner.dispose(), [viewingOwner]);
+  const bindingWorkspaceId = value.current.workspace.id;
+  const bindingMembershipId = value.current.membership.id;
+  const bindingKey = value.key;
+  useEffect(() => {
+    setProviderRealtimeBinding({
+      workspaceId: bindingWorkspaceId,
+      membershipId: bindingMembershipId,
+    });
+    return () => setProviderRealtimeBinding(null);
+  }, [bindingWorkspaceId, bindingMembershipId, bindingKey]);
   return (
     <ProviderWorkspaceScopeProvider value={{ ...value, viewingOwner }}>
       {children}

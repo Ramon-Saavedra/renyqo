@@ -17,6 +17,18 @@ export function memberConversationCase({
     MEMBER_COLOR_IDS,
   } = runtime;
   let acknowledged = false;
+  let personalPending = scenario.pending;
+  let personalThrough = Math.max(0, 20 - scenario.pending) || null;
+  let teamUnreadAttention = 3;
+  let notificationUnread = 2;
+
+  const metrics = {
+    workspaceFetches: 0,
+    activityFetches: 0,
+    conversationFetches: 0,
+    viewingFetches: 0,
+    attentionFetches: 0,
+  };
   let failRead = true;
   let releaseFirstRead;
   const firstRead = new Promise((resolve) => {
@@ -129,9 +141,14 @@ export function memberConversationCase({
           m.sender.snapshot.actorMembershipId === workspaceId,
       ),
     );
-  const respond = async (route) => {
-    const request = route.request();
-    const pathname = new URL(request.url()).pathname;
+  const createdAt = applicantMessage().createdAt;
+
+  async function resolveFixtureRequest({
+    method,
+    pathname,
+    searchParams,
+    body,
+  }) {
     let payload;
     let status = 200;
     if (pathname.endsWith("/auth/me")) payload = user;
@@ -158,6 +175,7 @@ export function memberConversationCase({
         },
       ];
     } else if (pathname.endsWith("/workspace")) {
+      metrics.workspaceFetches += 1;
       payload = createApplicantWorkspace();
       payload.conversationSummary.canCurrentUserSend = true;
       payload.activityPreview = {
@@ -165,13 +183,18 @@ export function memberConversationCase({
           scenario.kind === "PERSONAL" ? activities.slice(0, 1) : activities,
         hasMore: scenario.kind !== "PERSONAL",
       };
-      payload.attention.actionableUnreadMessageCount = acknowledged ? 0 : 3;
+      const teamUnread = acknowledged ? 0 : teamUnreadAttention;
+      payload.attention.actionableUnreadMessageCount = teamUnread;
+    } else if (pathname.endsWith("/viewing-workflow")) {
+      metrics.viewingFetches += 1;
+      payload = runtime.viewingSnapshot();
     } else if (pathname.endsWith("/provider/attention")) {
+      metrics.attentionFetches += 1;
       payload = {
-        asOf: applicantMessage().createdAt,
+        asOf: createdAt,
         totals: {
           ...emptyAttentionTotals(),
-          actionableUnreadMessageCount: acknowledged ? 0 : 3,
+          actionableUnreadMessageCount: acknowledged ? 0 : teamUnreadAttention,
         },
         listings: [],
         items: [],
@@ -183,9 +206,10 @@ export function memberConversationCase({
         },
       };
     } else if (pathname.endsWith("/activity")) {
-      const second = new URL(request.url()).searchParams.has("cursor");
+      metrics.activityFetches += 1;
+      const second = searchParams.has("cursor");
       payload = {
-        asOf: applicantMessage().createdAt,
+        asOf: createdAt,
         items: second
           ? [{ ...activities[2], id: "activity-clara-page2" }]
           : activities,
@@ -197,7 +221,7 @@ export function memberConversationCase({
         totalCount: 4,
       };
     } else if (pathname.endsWith("/conversation/read")) {
-      reads.push(request.postDataJSON());
+      reads.push(body);
       if (reads.length === 1) await firstRead;
       if (failRead) {
         status = 500;
@@ -206,7 +230,7 @@ export function memberConversationCase({
         acknowledged = true;
         for (const message of messages) {
           if (message.senderType === "APPLICANT" && message.readAt === null) {
-            message.readAt = applicantMessage().createdAt;
+            message.readAt = createdAt;
             message.firstReader = captured(
               scenario.member,
               "Aktueller Name",
@@ -225,18 +249,15 @@ export function memberConversationCase({
         };
       }
     } else if (pathname.endsWith("/conversation")) {
+      metrics.conversationFetches += 1;
       payload = conversationHistory({
         messages,
-        unreadCount: acknowledged ? 0 : 3,
-        pendingPersonalReviewCount: acknowledged ? 0 : scenario.pending,
-        personalThroughSequence: acknowledged
-          ? 23
-          : scenario.pending
-            ? null
-            : 20,
+        unreadCount: acknowledged ? 0 : teamUnreadAttention,
+        pendingPersonalReviewCount: acknowledged ? 0 : personalPending,
+        personalThroughSequence: acknowledged ? 23 : personalThrough,
       });
-    } else if (pathname.endsWith("/messages") && request.method() === "POST") {
-      sends.push(request.postDataJSON());
+    } else if (pathname.endsWith("/messages") && method === "POST") {
+      sends.push(body);
       payload = {
         ...applicantMessage(Math.max(...messages.map((m) => m.sequence)) + 1),
         senderType: "PROVIDER",
@@ -259,27 +280,141 @@ export function memberConversationCase({
         totalCount: 0,
       };
     } else if (pathname.endsWith("/document-requests")) payload = [];
-    else if (pathname.endsWith("/unread-count")) payload = { unreadCount: 0 };
-    else {
+    else if (pathname.includes("/provider/listings/")) {
+      payload = {
+        id: "listing-1",
+        title: "Wohnung in Berlin",
+        status: "PUBLISHED",
+        objectType: "APARTMENT",
+        street: "Musterstraße 1",
+        zip: "10115",
+        city: "Berlin",
+        showExactAddress: false,
+        coldRent: "1200",
+        additionalCosts: 180,
+        deposit: 2400,
+        depositMonths: 2,
+        livingArea: "70",
+        rooms: "2.5",
+        bedrooms: 1,
+        availableFrom: "2026-08-01",
+        shortDescription: "Helle Wohnung",
+        schufaRequired: true,
+        incomeProofRequired: false,
+        minimumHouseholdNetIncome: "3000",
+        suitableForPeopleCount: 2,
+        petsPolicy: "BY_ARRANGEMENT",
+        smokingPolicy: "NOT_ALLOWED",
+        images: [],
+        createdAt: createdAt,
+        updatedAt: createdAt,
+        publishedAt: createdAt,
+      };
+    } else if (pathname.endsWith("/notifications/unread-count")) {
+      payload = {
+        asOf: createdAt,
+        unreadCount: notificationUnread,
+        nextRevalidateAt: null,
+      };
+    } else if (pathname.endsWith("/notifications/read-all")) payload = {};
+    else if (pathname.endsWith("/notifications") && method === "POST") {
+      payload = {};
+    } else if (
+      pathname.includes("/notifications/") &&
+      pathname.endsWith("/read")
+    ) {
+      payload = {};
+    } else if (pathname.endsWith("/notifications")) {
+      payload = {
+        schemaVersion: 1,
+        asOf: createdAt,
+        items: [],
+        unreadCount: notificationUnread,
+        nextRevalidateAt: null,
+        nextCursor: null,
+      };
+    } else {
       unknown.push(pathname);
       status = 404;
       payload = { message: "unused fixture" };
     }
-    await route.fulfill({
-      status,
-      contentType: "application/json",
-      body: JSON.stringify(payload),
+    return { status, payload };
+  }
+
+  const respond = async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const result = await resolveFixtureRequest({
+      method: request.method(),
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+      body: request.postDataJSON(),
     });
+    await route.fulfill({
+      status: result.status,
+      contentType: "application/json",
+      body: JSON.stringify(result.payload),
+    });
+  };
+
+  const handleHttpRequest = async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    const body = await new Promise((resolve, reject) => {
+      let raw = "";
+      req.on("data", (chunk) => {
+        raw += chunk;
+      });
+      req.on("end", () => {
+        try {
+          resolve(raw ? JSON.parse(raw) : undefined);
+        } catch (error) {
+          reject(error);
+        }
+      });
+      req.on("error", reject);
+    });
+    try {
+      const result = await resolveFixtureRequest({
+        method: req.method ?? "GET",
+        pathname: url.pathname,
+        searchParams: url.searchParams,
+        body,
+      });
+      res.writeHead(result.status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(result.payload));
+    } catch {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ message: "fixture error" }));
+    }
   };
 
   return {
     reads,
     sends,
     unknown,
+    metrics,
     respond,
+    handleHttpRequest,
     releaseFirstRead,
     retryRead: () => {
       failRead = false;
+    },
+    acknowledgePersonalHistory: () => {
+      personalPending = 0;
+      personalThrough = 20;
+    },
+    receiveApplicantMessage: () => {
+      const sequence =
+        Math.max(...messages.map((message) => message.sequence)) + 1;
+      messages.push({
+        ...applicantMessage(sequence),
+        readAt: null,
+        firstReader: null,
+      });
+      teamUnreadAttention += 1;
+    },
+    setNotificationUnread: (value) => {
+      notificationUnread = value;
     },
   };
 }

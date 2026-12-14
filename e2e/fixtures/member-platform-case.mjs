@@ -255,6 +255,7 @@ export function platformCase(runtime, user, scenario = {}) {
     });
   }
   return {
+    handleHttpRequest: base.handleHttpRequest,
     respond,
     listings,
     requests,

@@ -12,6 +12,7 @@ export interface AttentionNotice {
   readonly refreshLists: boolean;
   readonly refreshAllSummaries: boolean;
   readonly summaryApplicationIds: readonly string[];
+  readonly attentionApplicationIds: readonly string[];
   readonly viewingApplicationIds: readonly string[];
   readonly listingIds: readonly string[];
   readonly refreshNotifications: boolean;
@@ -24,6 +25,7 @@ interface PendingFlush {
   refreshLists: boolean;
   refreshAllSummaries: boolean;
   summaryIds: Set<string>;
+  attentionIds: Set<string>;
   catchUpAll: boolean;
   catchUpIds: Set<string>;
   viewingIds: Set<string>;
@@ -46,6 +48,7 @@ function ensurePending(role: GlobalAttentionRole): PendingFlush {
       refreshLists: false,
       refreshAllSummaries: false,
       summaryIds: new Set(),
+      attentionIds: new Set(),
       catchUpAll: false,
       catchUpIds: new Set(),
       viewingIds: new Set(),
@@ -73,6 +76,7 @@ function flush(): void {
     refreshLists: current.refreshLists,
     refreshAllSummaries: current.refreshAllSummaries,
     summaryApplicationIds: [...current.summaryIds],
+    attentionApplicationIds: [...current.attentionIds],
     viewingApplicationIds: [...current.viewingIds],
     listingIds: [...current.listingIds],
     refreshNotifications: current.refreshNotifications,
@@ -108,6 +112,9 @@ export function scheduleConversationMessage(
   if (!resolved) return;
   const next = ensurePending(resolved);
   next.refreshLists = true;
+  if (resolved === "provider" && !next.refreshAllSummaries) {
+    next.attentionIds.add(applicationId);
+  }
   if (
     next.refreshAllSummaries ||
     next.catchUpAll ||
@@ -128,8 +135,31 @@ export function scheduleConversationSummary(
   if (!resolved) return;
   const next = ensurePending(resolved);
   next.refreshLists = true;
+  if (resolved === "provider") {
+    if (!next.refreshAllSummaries) next.attentionIds.add(applicationId);
+    if (!next.refreshAllSummaries && !next.catchUpAll) {
+      next.catchUpIds.add(applicationId);
+    }
+    arm();
+    return;
+  }
   next.catchUpIds.delete(applicationId);
   if (!next.refreshAllSummaries) next.summaryIds.add(applicationId);
+  arm();
+}
+
+export function scheduleMemberReviewChanged(
+  role: string,
+  applicationId: string,
+): void {
+  const resolved = resolveAttentionRole(role);
+  if (resolved !== "provider") return;
+  const next = ensurePending(resolved);
+  if (next.refreshAllSummaries || next.catchUpAll) {
+    arm();
+    return;
+  }
+  next.catchUpIds.add(applicationId);
   arm();
 }
 
@@ -141,6 +171,7 @@ export function scheduleRealtimeResync(role: string): void {
   next.refreshAllSummaries = true;
   next.refreshNotifications = true;
   next.summaryIds.clear();
+  next.attentionIds.clear();
   next.catchUpAll = true;
   next.catchUpIds.clear();
   arm();
@@ -197,6 +228,13 @@ export function scheduleNotificationsChanged(role: string): void {
   const next = ensurePending(resolved);
   next.refreshNotifications = true;
   arm();
+}
+
+export function noticeRefreshesWorkspaceAttention(
+  notice: AttentionNotice,
+  applicationId: string,
+): boolean {
+  return notice.attentionApplicationIds.includes(applicationId);
 }
 
 export function noticeRefreshesApplication(

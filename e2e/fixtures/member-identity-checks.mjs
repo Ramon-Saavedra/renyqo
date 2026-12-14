@@ -2,7 +2,7 @@ import { identityInkMeasurement } from "./member-identity-contrast.mjs";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { api, front } from "./team-messaging-runtime.mjs";
+import { front } from "./team-messaging-runtime.mjs";
 export async function verifyMemberInks({
   page,
   log,
@@ -128,17 +128,7 @@ export async function verifyActivityIdentity({ page, scenario, out }) {
   });
   await toggle.click();
 }
-export async function verifyApplicantPrivacy({ runtime, out, user }) {
-  const context = await runtime.browser.newContext({
-    viewport: { width: 1440, height: 1000 },
-  });
-  await context.addCookies([
-    { name: "fixture-role", value: "applicant", url: front },
-  ]);
-  const page = await context.newPage();
-  const errors = [],
-    responses = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+export function createApplicantPrivacyHttpFixture(runtime, user) {
   const { createWorkspace, conversationPage, message, APPLICATION_ID } =
     runtime.applicant;
   const capabilities = {
@@ -153,6 +143,76 @@ export async function verifyApplicantPrivacy({ runtime, out, user }) {
     message(1, "APPLICANT", "Donnerstag um 17 Uhr passt mir gut."),
     message(2, "PROVIDER", "Vielen Dank. Wir freuen uns auf die Besichtigung."),
   ];
+  return {
+    APPLICATION_ID,
+    async handleHttpRequest(req, res) {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      const pathname = url.pathname;
+      let body;
+      let status = 200;
+      if (pathname.endsWith("/auth/me")) {
+        body = {
+          ...user,
+          role: "applicant",
+          name: "Maria Schneider",
+          companyName: null,
+          providerType: null,
+        };
+      } else if (pathname.endsWith("/workspace")) body = workspace;
+      else if (pathname.endsWith("/conversation/read"))
+        body = { markedCount: 0 };
+      else if (pathname.endsWith("/conversation")) {
+        body = conversationPage(messages, { ...capabilities, unreadCount: 0 });
+      } else if (pathname.endsWith("/csrf-token"))
+        body = { csrfToken: "synthetic" };
+      else if (pathname.endsWith("/document-requests")) body = [];
+      else if (pathname.endsWith("/onboarding-state")) {
+        body = { nextStep: "browse_listings" };
+      } else if (pathname.endsWith("/notifications/unread-count")) {
+        body = {
+          asOf: "2026-09-27T08:00:00.000Z",
+          unreadCount: 0,
+          nextRevalidateAt: null,
+        };
+      } else if (pathname.endsWith("/notifications")) {
+        body = {
+          schemaVersion: 1,
+          asOf: "2026-09-27T08:00:00.000Z",
+          items: [],
+          unreadCount: 0,
+          nextRevalidateAt: null,
+          nextCursor: null,
+        };
+      } else if (pathname.endsWith("/unread-count")) body = { unreadCount: 0 };
+      else {
+        status = 404;
+        body = { message: "unused fixture" };
+      }
+      res.writeHead(status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(body));
+    },
+  };
+}
+
+export async function verifyApplicantPrivacy({
+  runtime,
+  out,
+  user,
+  fixtureRegistry,
+}) {
+  const context = await runtime.browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+  });
+  await context.addCookies([
+    { name: "fixture-role", value: "applicant", url: front },
+  ]);
+  const page = await context.newPage();
+  const errors = [],
+    responses = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const privacyFixture = createApplicantPrivacyHttpFixture(runtime, user);
+  if (fixtureRegistry) fixtureRegistry.current = privacyFixture;
+  const { APPLICATION_ID } = privacyFixture;
   const forbidden = [
     "actorMembershipId",
     "actorColorAtTime",
@@ -164,43 +224,6 @@ export async function verifyApplicantPrivacy({ runtime, out, user }) {
     "Bruno Historisch",
     "Clara Historisch",
   ];
-  await page.route(api + "/**", async (route) => {
-    const pathname = new URL(route.request().url()).pathname;
-    let body,
-      status = 200;
-    if (pathname.endsWith("/auth/me"))
-      body = {
-        ...user,
-        role: "applicant",
-        name: "Maria Schneider",
-        companyName: null,
-        providerType: null,
-      };
-    else if (pathname.endsWith("/workspace")) body = workspace;
-    else if (pathname.endsWith("/conversation/read")) body = { markedCount: 0 };
-    else if (pathname.endsWith("/conversation"))
-      body = conversationPage(messages, { ...capabilities, unreadCount: 0 });
-    else if (pathname.endsWith("/csrf-token"))
-      body = { csrfToken: "synthetic" };
-    else if (pathname.endsWith("/document-requests")) body = [];
-    else if (pathname.endsWith("/onboarding-state"))
-      body = { nextStep: "browse_listings" };
-    else if (pathname.endsWith("/unread-count")) body = { unreadCount: 0 };
-    else {
-      status = 404;
-      body = { message: "unused fixture" };
-    }
-    if (pathname.includes("/applicant/")) {
-      responses.push({ path: pathname, body });
-      for (const key of forbidden)
-        assert.equal(JSON.stringify(body).includes(key), false);
-    }
-    await route.fulfill({
-      status,
-      contentType: "application/json",
-      body: JSON.stringify(body),
-    });
-  });
   await page.goto(
     front + "/applicant/applications/" + APPLICATION_ID + "?section=messages",
   );

@@ -9,6 +9,7 @@ import {
   resetRealtimeSchedules,
   scheduleConversationMessage,
   scheduleConversationSummary,
+  scheduleMemberReviewChanged,
   scheduleLifecycleChanged,
   scheduleListingApplicationsChanged,
   scheduleNotificationsChanged,
@@ -58,6 +59,7 @@ describe("realtime attention", () => {
       refreshLists: true,
       refreshAllSummaries: false,
       summaryApplicationIds: [],
+      attentionApplicationIds: [],
       viewingApplicationIds: [],
       listingIds: [],
       refreshNotifications: false,
@@ -69,7 +71,7 @@ describe("realtime attention", () => {
     unregister();
   });
 
-  it("lets a summary replace catch-up for the same application", () => {
+  it("keeps provider catch-up for shared conversation hints", () => {
     const notice = vi.fn();
     const catchUp = vi.fn();
     const unsubscribe = subscribeConversationAttention(notice);
@@ -79,11 +81,12 @@ describe("realtime attention", () => {
     scheduleConversationSummary("provider", "application-1");
     vi.advanceTimersByTime(REALTIME_COALESCE_MS);
 
-    expect(catchUp).not.toHaveBeenCalled();
+    expect(catchUp).toHaveBeenCalledOnce();
     expect(notice).toHaveBeenCalledWith({
       refreshLists: true,
       refreshAllSummaries: false,
-      summaryApplicationIds: ["application-1"],
+      summaryApplicationIds: [],
+      attentionApplicationIds: ["application-1"],
       viewingApplicationIds: [],
       listingIds: [],
       refreshNotifications: false,
@@ -110,6 +113,7 @@ describe("realtime attention", () => {
       refreshLists: true,
       refreshAllSummaries: true,
       summaryApplicationIds: [],
+      attentionApplicationIds: [],
       viewingApplicationIds: [],
       listingIds: [],
       refreshNotifications: true,
@@ -153,6 +157,7 @@ describe("realtime attention", () => {
       refreshLists: true,
       refreshAllSummaries: false,
       summaryApplicationIds: ["application-1"],
+      attentionApplicationIds: [],
       viewingApplicationIds: ["application-1"],
       listingIds: ["listing-1"],
       refreshNotifications: true,
@@ -174,11 +179,37 @@ describe("realtime attention", () => {
       refreshLists: true,
       refreshAllSummaries: false,
       summaryApplicationIds: [],
+      attentionApplicationIds: [],
       viewingApplicationIds: [],
       listingIds: ["listing-1"],
       refreshNotifications: true,
     });
     expect(catchUp).not.toHaveBeenCalled();
+    unsubscribe();
+    unregister();
+  });
+
+  it("limits provider member-review hints to catch-up without global attention", () => {
+    const notice = vi.fn();
+    const catchUp = vi.fn();
+    const unsubscribe = subscribeConversationAttention(notice);
+    const unregister = registerOpenConversation("application-1", catchUp);
+
+    scheduleMemberReviewChanged("provider", "application-1");
+    vi.advanceTimersByTime(REALTIME_COALESCE_MS);
+
+    expect(invalidateGlobalAttention).not.toHaveBeenCalled();
+    expect(notice).toHaveBeenCalledWith({
+      refreshLists: false,
+      refreshAllSummaries: false,
+      summaryApplicationIds: [],
+      attentionApplicationIds: [],
+      viewingApplicationIds: [],
+      listingIds: [],
+      refreshNotifications: false,
+    });
+    expect(catchUp).toHaveBeenCalledOnce();
+
     unsubscribe();
     unregister();
   });
@@ -193,6 +224,7 @@ describe("realtime attention", () => {
       refreshLists: false,
       refreshAllSummaries: false,
       summaryApplicationIds: [],
+      attentionApplicationIds: [],
       viewingApplicationIds: [],
       listingIds: [],
       refreshNotifications: true,
@@ -215,4 +247,28 @@ describe("realtime attention", () => {
       "?listingId=listing-1&section=viewing&proposalId=proposal-1",
     );
   });
+
+  it.each(["message-first", "message-last", "summary-first", "summary-last"])(
+    "resync subsumes partial attention IDs (%s)",
+    (order) => {
+      const notice = vi.fn();
+      const unsubscribe = subscribeConversationAttention(notice);
+      if (order === "message-first")
+        scheduleConversationMessage("provider", "application-1");
+      if (order === "summary-first")
+        scheduleConversationSummary("provider", "application-1");
+      scheduleRealtimeResync("provider");
+      if (order === "summary-last")
+        scheduleConversationSummary("provider", "application-1");
+      if (order === "message-last")
+        scheduleConversationMessage("provider", "application-1");
+      vi.advanceTimersByTime(REALTIME_COALESCE_MS);
+      expect(notice).toHaveBeenCalledOnce();
+      expect(notice.mock.calls[0]?.[0]).toMatchObject({
+        refreshAllSummaries: true,
+        attentionApplicationIds: [],
+      });
+      unsubscribe();
+    },
+  );
 });

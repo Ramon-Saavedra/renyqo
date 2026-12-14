@@ -104,11 +104,13 @@ describe("notification contract", () => {
       1,
       "/api/v1/me/notifications/notification-1/read",
       {},
+      undefined,
     );
     expect(apiPost).toHaveBeenNthCalledWith(
       2,
       "/api/v1/me/notifications/read-all",
       { throughCreatedAt: AT },
+      undefined,
     );
   });
 });

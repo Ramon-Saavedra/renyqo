@@ -6,6 +6,12 @@ import {
 } from "@/lib/realtime/attention";
 import { getNotificationUnreadCount } from "../api/notifications";
 import type { NotificationUnread } from "../api/schema";
+import { useOptionalProviderWorkspace } from "@/features/provider/workspaces/scope-context";
+import {
+  current,
+  scopeFor,
+  workspaceB,
+} from "@/features/provider/workspaces/testing/workspace-fixture";
 import { useNotificationUnreadCount } from "./useNotificationUnreadCount";
 
 vi.mock("../api/notifications", () => ({
@@ -13,6 +19,9 @@ vi.mock("../api/notifications", () => ({
 }));
 vi.mock("@/lib/realtime/attention", () => ({
   subscribeConversationAttention: vi.fn(),
+}));
+vi.mock("@/features/provider/workspaces/scope-context", () => ({
+  useOptionalProviderWorkspace: vi.fn(() => undefined),
 }));
 
 function unread(unreadCount: number): NotificationUnread {
@@ -35,6 +44,7 @@ const notice: AttentionNotice = {
   refreshLists: false,
   refreshAllSummaries: false,
   summaryApplicationIds: [],
+  attentionApplicationIds: [],
   viewingApplicationIds: [],
   listingIds: [],
   refreshNotifications: true,
@@ -59,7 +69,9 @@ describe("notification unread count refreshes", () => {
     vi.mocked(getNotificationUnreadCount)
       .mockReturnValueOnce(initial.promise)
       .mockReturnValueOnce(realtime.promise);
-    const { result } = renderHook(() => useNotificationUnreadCount());
+    const { result } = renderHook(() =>
+      useNotificationUnreadCount("applicant"),
+    );
     act(() => listener?.(notice));
     await act(async () => {
       realtime.resolve(0);
@@ -79,7 +91,9 @@ describe("notification unread count refreshes", () => {
       .mockResolvedValueOnce(unread(5))
       .mockReturnValueOnce(older.promise)
       .mockReturnValueOnce(latest.promise);
-    const { result } = renderHook(() => useNotificationUnreadCount());
+    const { result } = renderHook(() =>
+      useNotificationUnreadCount("applicant"),
+    );
     await waitFor(() => expect(result.current.count).toBe(5));
     let first: Promise<void> | undefined;
     let second: Promise<void> | undefined;
@@ -102,7 +116,9 @@ describe("notification unread count refreshes", () => {
     vi.mocked(getNotificationUnreadCount)
       .mockResolvedValueOnce(unread(3))
       .mockRejectedValueOnce(new Error("offline"));
-    const { result } = renderHook(() => useNotificationUnreadCount());
+    const { result } = renderHook(() =>
+      useNotificationUnreadCount("applicant"),
+    );
     await waitFor(() => expect(result.current.count).toBe(3));
     expect(result.current.count).toBe(3);
     await act(async () => {
@@ -113,7 +129,9 @@ describe("notification unread count refreshes", () => {
 
   it("does not refresh for an unrelated event", async () => {
     vi.mocked(getNotificationUnreadCount).mockResolvedValue(unread(2));
-    const { result } = renderHook(() => useNotificationUnreadCount());
+    const { result } = renderHook(() =>
+      useNotificationUnreadCount("applicant"),
+    );
     await waitFor(() => expect(result.current.count).toBe(2));
     act(() => listener?.({ ...notice, refreshNotifications: false }));
     expect(getNotificationUnreadCount).toHaveBeenCalledTimes(1);
@@ -122,7 +140,9 @@ describe("notification unread count refreshes", () => {
   it("unsubscribes and prevents refreshes after unmount", async () => {
     const initial = pendingCount();
     vi.mocked(getNotificationUnreadCount).mockReturnValue(initial.promise);
-    const { result, unmount } = renderHook(() => useNotificationUnreadCount());
+    const { result, unmount } = renderHook(() =>
+      useNotificationUnreadCount("applicant"),
+    );
     const refresh = result.current.refresh;
     unmount();
     await act(async () => {
@@ -133,15 +153,43 @@ describe("notification unread count refreshes", () => {
     expect(getNotificationUnreadCount).toHaveBeenCalledTimes(1);
   });
 
+  it("drops a delayed provider unread response after the workspace scope changes", async () => {
+    const scopeA = scopeFor();
+    const scopeB = scopeFor(current(workspaceB), `${workspaceB}:next`);
+    const delayed = pendingCount();
+    const fresh = pendingCount();
+    vi.mocked(useOptionalProviderWorkspace)
+      .mockReturnValueOnce(scopeA)
+      .mockReturnValue(scopeB);
+    vi.mocked(getNotificationUnreadCount)
+      .mockReturnValueOnce(delayed.promise)
+      .mockReturnValueOnce(fresh.promise);
+    const { result, rerender } = renderHook(() =>
+      useNotificationUnreadCount("provider"),
+    );
+    rerender();
+    await act(async () => {
+      fresh.resolve(2);
+    });
+    expect(result.current.count).toBe(2);
+    await act(async () => {
+      delayed.resolve(11);
+    });
+    expect(result.current.count).toBe(2);
+  });
+
   it("ignores the discarded effect request in Strict Mode", async () => {
     const discarded = pendingCount();
     const current = pendingCount();
     vi.mocked(getNotificationUnreadCount)
       .mockReturnValueOnce(discarded.promise)
       .mockReturnValueOnce(current.promise);
-    const { result } = renderHook(() => useNotificationUnreadCount(), {
-      reactStrictMode: true,
-    });
+    const { result } = renderHook(
+      () => useNotificationUnreadCount("applicant"),
+      {
+        reactStrictMode: true,
+      },
+    );
     expect(getNotificationUnreadCount).toHaveBeenCalledTimes(2);
     await act(async () => {
       current.resolve(0);

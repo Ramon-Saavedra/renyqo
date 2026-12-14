@@ -2,62 +2,56 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { cp, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { createServer as createViteServer } from "vite";
 import { chromium } from "playwright";
-export const front = "http://127.0.0.1:43120",
-  api = "http://127.0.0.1:43119";
-// One isolated production server and the existing test factories, shared by checks.
-export async function messagingRuntime(out, user) {
+import { loadProviderE2eFixtures } from "./provider-realtime-runtime.mjs";
+
+export const front = "http://127.0.0.1:43120";
+export const api = "http://127.0.0.1:43119";
+
+export { loadProviderE2eFixtures };
+
+export async function messagingRuntime(out, fixtures, fixtureRegistry) {
   await mkdir(out, { recursive: true });
-  const loader = await createViteServer({
-    configFile: false,
-    resolve: { alias: { "@": path.resolve("src") } },
-    server: { middlewareMode: true },
-    appType: "custom",
-  });
-  let fixtures;
-  try {
-    const load = (file) => loader.ssrLoadModule("/src/" + file);
-    fixtures = {
-      ...(await load(
-        "features/provider/dashboard/applicant-workflow/testing/workspace-fixture.ts",
-      )),
-      ...(await load(
-        "features/provider/dashboard/applicant-workflow/testing/conversation-fixture.ts",
-      )),
-      ...(await load(
-        "features/provider/workspaces/testing/workspace-fixture.tsx",
-      )),
-      ...(await load("lib/attention/fixtures.ts")),
-      ...(await load("features/provider/member-identity/colors.ts")),
-      applicant: await load(
-        "features/applicant/applications/testing/fixtures.ts",
-      ),
-    };
-  } finally {
-    await loader.close();
-  }
+
   await cp(".next/static", ".next/standalone/.next/static", {
     recursive: true,
   });
   await cp("public", ".next/standalone/public", { recursive: true });
-  const proxyApi = createServer((request, response) => {
-    const applicant = request.headers.cookie?.includes(
-      "fixture-role=applicant",
+
+  const httpServer = createServer((request, response) => {
+    const url = new URL(request.url ?? "/", "http://127.0.0.1");
+    response.setHeader("Access-Control-Allow-Origin", front);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+    response.setHeader(
+      "Access-Control-Allow-Headers",
+      "content-type,x-csrf-token,x-workspace-id",
     );
-    response.setHeader("Content-Type", "application/json");
-    response.end(
-      JSON.stringify(
-        request.url?.endsWith("auth/me")
-          ? { ...user, role: applicant ? "applicant" : "provider" }
-          : { nextStep: applicant ? "browse_listings" : "dashboard" },
-      ),
+    response.setHeader(
+      "Access-Control-Allow-Methods",
+      "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     );
+    if (request.method === "OPTIONS") {
+      response.writeHead(204);
+      response.end();
+      return;
+    }
+    if (!url.pathname.startsWith("/api/v1/")) {
+      return;
+    }
+    const active = fixtureRegistry.current;
+    if (!active) {
+      response.writeHead(503, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ message: "fixture not ready" }));
+      return;
+    }
+    void active.handleHttpRequest(request, response);
   });
+
   await new Promise((resolve, reject) => {
-    proxyApi.once("error", reject);
-    proxyApi.listen(43119, "127.0.0.1", resolve);
+    httpServer.once("error", reject);
+    httpServer.listen(43119, "127.0.0.1", resolve);
   });
+
   const server = spawn(process.execPath, [".next/standalone/server.js"], {
     env: {
       ...process.env,
@@ -69,36 +63,41 @@ export async function messagingRuntime(out, user) {
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  let serverLog = "",
-    browser;
+
+  let serverLog = "";
+  let browser;
   server.stdout.on("data", (value) => {
     serverLog += value;
   });
   server.stderr.on("data", (value) => {
     serverLog += value;
   });
+
   const close = async () => {
     await browser?.close();
     if (server.exitCode === null) {
       server.kill("SIGTERM");
       await new Promise((resolve) => server.once("exit", resolve));
     }
-    await new Promise((resolve) => proxyApi.close(resolve));
+    await new Promise((resolve) => httpServer.close(resolve));
     await writeFile(path.join(out, "frontend.log"), serverLog);
   };
+
   try {
-    for (let attempt = 0; ; attempt++) {
+    for (let attempt = 0; ; attempt += 1) {
       try {
         if (
-          (await fetch(front + "/login", { signal: AbortSignal.timeout(2000) }))
+          (await fetch(`${front}/login`, { signal: AbortSignal.timeout(2000) }))
             .status < 500
-        )
+        ) {
           break;
+        }
       } catch {
         /* startup */
       }
-      if (attempt === 80 || server.exitCode !== null)
-        throw Error("Frontend startup failed: " + serverLog);
+      if (attempt === 80 || server.exitCode !== null) {
+        throw new Error(`Frontend startup failed: ${serverLog}`);
+      }
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
     browser = await chromium.launch({

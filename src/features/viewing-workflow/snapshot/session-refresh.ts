@@ -1,69 +1,63 @@
-import { subscribeConversationAttention } from "@/lib/realtime/attention";
-import type { AttentionNotice } from "@/lib/realtime/attention";
 import {
-  invalidateViewingSnapshotsForListing,
-  refetchViewingSnapshot,
-  registerViewingSnapshotResetHook,
-  subscribedApplicationIds,
-  subscribeViewingSnapshot as subscribeStore,
+  subscribeConversationAttention,
+  type AttentionNotice,
+} from "@/lib/realtime/attention";
+import {
+  defaultViewingSnapshotOwner,
+  type ViewingSnapshotOwner,
 } from "./owner";
 
-let bound = false;
-let unsubscribeAttention: (() => void) | null = null;
+const sessions = new WeakMap<ViewingSnapshotOwner, () => void>();
 
-function refreshSubscribed(): void {
-  for (const applicationId of subscribedApplicationIds()) {
-    void refetchViewingSnapshot(applicationId);
-  }
+export function unbindViewingSnapshotSession(
+  owner: ViewingSnapshotOwner = defaultViewingSnapshotOwner,
+): void {
+  sessions.get(owner)?.();
+  sessions.delete(owner);
 }
 
-function onFocus(): void {
-  if (document.visibilityState !== "visible") return;
-  refreshSubscribed();
-}
-
-function onAttention(notice: AttentionNotice): void {
-  if (notice.refreshAllSummaries) refreshSubscribed();
-  else {
-    for (const applicationId of notice.viewingApplicationIds) {
-      if (subscribedApplicationIds().includes(applicationId)) {
-        void refetchViewingSnapshot(applicationId);
-      }
+function bindViewingSnapshotSession(owner: ViewingSnapshotOwner): void {
+  if (sessions.has(owner) || typeof window === "undefined") return;
+  const refreshSubscribed = () => {
+    for (const id of owner.subscribedApplicationIds())
+      void owner.refetchViewingSnapshot(id);
+  };
+  const onFocus = () => {
+    if (document.visibilityState === "visible") refreshSubscribed();
+  };
+  const onAttention = (notice: AttentionNotice) => {
+    if (notice.refreshAllSummaries) refreshSubscribed();
+    else {
+      const subscribed = owner.subscribedApplicationIds();
+      for (const id of notice.viewingApplicationIds)
+        if (subscribed.includes(id)) void owner.refetchViewingSnapshot(id);
     }
-  }
-  for (const listingId of notice.listingIds) {
-    invalidateViewingSnapshotsForListing(listingId);
-  }
-}
-
-export function unbindViewingSnapshotSession(): void {
-  if (!bound) return;
-  bound = false;
-  if (typeof window === "undefined") return;
-  window.removeEventListener("focus", onFocus);
-  document.removeEventListener("visibilitychange", onFocus);
-  unsubscribeAttention?.();
-  unsubscribeAttention = null;
-}
-
-function bindViewingSnapshotSession(): void {
-  if (bound || typeof window === "undefined") return;
-  bound = true;
+    for (const listingId of notice.listingIds)
+      owner.invalidateViewingSnapshotsForListing(listingId);
+  };
+  const unsubscribe = subscribeConversationAttention(onAttention);
   window.addEventListener("focus", onFocus);
   document.addEventListener("visibilitychange", onFocus);
-  unsubscribeAttention = subscribeConversationAttention(onAttention);
+  sessions.set(owner, () => {
+    window.removeEventListener("focus", onFocus);
+    document.removeEventListener("visibilitychange", onFocus);
+    unsubscribe();
+  });
+  owner.registerViewingSnapshotResetHook(() =>
+    unbindViewingSnapshotSession(owner),
+  );
 }
-
-registerViewingSnapshotResetHook(unbindViewingSnapshotSession);
 
 export function subscribeViewingSnapshotSession(
   applicationId: string,
   listener: () => void,
+  owner: ViewingSnapshotOwner = defaultViewingSnapshotOwner,
 ): () => void {
-  bindViewingSnapshotSession();
-  const unsubscribe = subscribeStore(applicationId, listener);
+  bindViewingSnapshotSession(owner);
+  const unsubscribe = owner.subscribeViewingSnapshot(applicationId, listener);
   return () => {
     unsubscribe();
-    if (subscribedApplicationIds().length === 0) unbindViewingSnapshotSession();
+    if (owner.subscribedApplicationIds().length === 0)
+      unbindViewingSnapshotSession(owner);
   };
 }

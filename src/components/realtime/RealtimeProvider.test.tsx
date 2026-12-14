@@ -8,6 +8,7 @@ import {
   invalidateCurrentUser,
   setCurrentUser,
 } from "@/lib/api/use-current-user";
+import { setProviderRealtimeBinding } from "@/features/provider/workspaces/realtime-scope";
 import { RealtimeProvider } from "./RealtimeProvider";
 import {
   REALTIME_COALESCE_MS,
@@ -37,6 +38,7 @@ vi.mock("@/lib/attention/hooks/use-global-attention", () => ({
 }));
 
 interface FakeSocket {
+  active: boolean;
   emit: ReturnType<typeof vi.fn>;
   connect: ReturnType<typeof vi.fn>;
   disconnect: ReturnType<typeof vi.fn>;
@@ -51,6 +53,7 @@ const sockets: FakeSocket[] = [];
 function createSocket(): FakeSocket {
   const listeners = new Map<string, Set<(...args: unknown[]) => void>>();
   const socket: FakeSocket = {
+    active: true,
     emit: vi.fn(),
     connect: vi.fn(),
     disconnect: vi.fn(),
@@ -143,7 +146,9 @@ describe("RealtimeProvider", () => {
     expect(io).not.toHaveBeenCalled();
   });
 
-  it("keeps one applicant socket and disconnects when switching to dormant provider delivery", () => {
+  const workspaceA = "11111111-1111-4111-8111-111111111111";
+
+  it("keeps one applicant socket and one provider socket with workspace auth", () => {
     act(() => setCurrentUser(applicant));
     render(
       <StrictMode>
@@ -157,17 +162,29 @@ describe("RealtimeProvider", () => {
       (socket) => socket.disconnect.mock.calls.length === 0,
     );
     expect(live).toHaveLength(1);
-    expect(io.mock.calls.length).toBeGreaterThan(0);
-    expect(sockets.length).toBe(io.mock.calls.length);
+    expect(io).toHaveBeenLastCalledWith(
+      "http://api.test/realtime",
+      expect.not.objectContaining({ auth: expect.anything() }),
+    );
 
-    act(() => setCurrentUser(provider));
-    expect(
-      sockets.every((socket) => socket.disconnect.mock.calls.length > 0),
-    ).toBe(true);
     const count = io.mock.calls.length;
+    act(() => {
+      setCurrentUser(provider);
+      setProviderRealtimeBinding({
+        workspaceId: workspaceA,
+        membershipId: workspaceA,
+      });
+    });
+    renderProvider();
+    expect(io.mock.calls.length).toBeGreaterThan(count);
+    expect(io).toHaveBeenLastCalledWith(
+      "http://api.test/realtime",
+      expect.objectContaining({ auth: { workspaceId: workspaceA } }),
+    );
+
     act(() => setCurrentUser({ ...applicant, id: "applicant-2" }));
-    expect(io.mock.calls.length).toBe(count + 1);
-    expect(sockets.at(-1)?.disconnect).not.toHaveBeenCalled();
+    act(() => setProviderRealtimeBinding(null));
+    expect(io.mock.calls.length).toBeGreaterThan(count + 1);
 
     act(() => invalidateCurrentUser());
     expect(sockets.at(-1)?.disconnect).toHaveBeenCalled();
@@ -216,12 +233,16 @@ describe("RealtimeProvider", () => {
     expect(socket?.connect).not.toHaveBeenCalled();
   });
 
-  it("keeps backoff for a generic connect error", () => {
+  it("pauses reconnection after repeated generic connect errors", () => {
     act(() => setCurrentUser(applicant));
     renderProvider();
     const socket = sockets.at(-1);
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      socket?.trigger("connect_error", new Error("timeout"));
+      expect(socket?.io.reconnection).not.toHaveBeenCalledWith(false);
+    }
     socket?.trigger("connect_error", new Error("timeout"));
-    expect(socket?.io.reconnection).not.toHaveBeenCalledWith(false);
+    expect(socket?.io.reconnection).toHaveBeenCalledWith(false);
     expect(getCurrentUser).not.toHaveBeenCalled();
   });
 
@@ -299,6 +320,7 @@ describe("RealtimeProvider", () => {
       refreshLists: true,
       refreshAllSummaries: false,
       summaryApplicationIds: ["application-1"],
+      attentionApplicationIds: [],
       viewingApplicationIds: [],
       listingIds: [],
       refreshNotifications: false,

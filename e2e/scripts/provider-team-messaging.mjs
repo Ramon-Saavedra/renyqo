@@ -3,10 +3,11 @@ import { memberConversationCase } from "../fixtures/member-conversation-case.mjs
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { ensureE2eBuild } from "../fixtures/ensure-e2e-build.mjs";
 import {
   messagingRuntime,
+  loadProviderE2eFixtures,
   front,
-  api,
 } from "../fixtures/team-messaging-runtime.mjs";
 import {
   verifyMemberInks,
@@ -28,7 +29,11 @@ const user = {
   companyName: "Organisation A",
 };
 
-const runtime = await messagingRuntime(out, user);
+ensureE2eBuild({ realtime: false });
+
+const fixtures = await loadProviderE2eFixtures();
+const fixtureRegistry = { current: null };
+const runtime = await messagingRuntime(out, fixtures, fixtureRegistry);
 const { browser, MEMBER_COLOR_IDS, MEMBER_INKS } = runtime;
 const results = [];
 try {
@@ -89,16 +94,16 @@ try {
     page.on("pageerror", (error) => failures.push(error.message));
     const fixture = memberConversationCase({
       scenario,
-      runtime,
+      runtime: fixtures,
       workspaceId,
       colleagueId,
       thirdMemberId,
       user,
     });
+    fixtureRegistry.current = fixture;
     const { reads, sends, unknown, releaseFirstRead } = fixture;
-    await page.route(`${api}/**`, fixture.respond);
     await page.goto(
-      `${front}/provider/applications/application-1?workspaceId=${workspaceId}&section=messages`,
+      `${front}/provider/applications/application-1?workspaceId=${workspaceId}&listingId=listing-1&section=messages`,
     );
     await page.getByText("Ungelesen im Team: 3", { exact: true }).waitFor();
     await page
@@ -161,7 +166,7 @@ try {
     );
     await page.screenshot({
       path: path.join(out, `${scenario.name}-reader-boundary.png`),
-      fullPage: true,
+      fullPage: false,
     });
     assert.equal(
       await page
@@ -182,7 +187,7 @@ try {
     );
     await page.screenshot({
       path: path.join(out, `${scenario.name}-first-reader.png`),
-      fullPage: true,
+      fullPage: false,
     });
     await page.keyboard.press("Escape");
     assert.equal(
@@ -202,7 +207,7 @@ try {
     );
     await page.screenshot({
       path: path.join(out, `${scenario.name}.png`),
-      fullPage: true,
+      fullPage: false,
     });
     if (!scenario.mobile && scenario.kind !== "PERSONAL")
       await verifyActivityIdentity({ page, scenario, out });
@@ -246,12 +251,32 @@ try {
     });
     await context.close();
   }
-  await verifyApplicantPrivacy({ runtime, out, user });
+  await verifyApplicantPrivacy({ runtime, out, user, fixtureRegistry });
   await writeFile(
     path.join(out, "results.json"),
     JSON.stringify({ fixtureOnly: true, results }, null, 2),
   );
   console.log(JSON.stringify({ passed: results.length, output: out }));
+} catch (error) {
+  for (const [index, page] of browser
+    .contexts()
+    .flatMap((context) => context.pages())
+    .entries()) {
+    await page
+      .screenshot({
+        path: path.join(out, `failure-${index}.png`),
+        fullPage: false,
+      })
+      .catch(() => {});
+    await writeFile(
+      path.join(out, `failure-${index}.txt`),
+      await page
+        .locator("body")
+        .innerText()
+        .catch(() => "unavailable"),
+    );
+  }
+  throw error;
 } finally {
   await runtime.close();
 }

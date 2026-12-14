@@ -20,6 +20,7 @@ function ports(): DomainEventPorts {
   return {
     message: vi.fn(),
     summary: vi.fn(),
+    memberReview: vi.fn(),
     viewing: vi.fn(),
     lifecycle: vi.fn(),
     listing: vi.fn(),

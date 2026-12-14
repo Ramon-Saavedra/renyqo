@@ -234,8 +234,9 @@ There are no member lookups or API requests in the identity component.
 The Applicant API and its agency-level authorship remain separate and strip
 protected Provider fields. Shared message/activity components accept optional presentation slots; Provider
 adapters retain structured identities and compose the common identity component.
-Applicant schemas and builders never supply these internal slots. No Provider WebSocket or polling is activated:
-fan-out and personal invalidation delivery remain Phase 4.5.12.
+Applicant schemas and builders never supply these internal slots. Provider
+realtime reuses the same Socket.IO transport with workspace-scoped handshake
+selection. HTTP remains authoritative; sockets deliver invalidation hints only.
 
 Focused tests live alongside the Provider conversation modules and in
 `src/features/applicant/applications/api/team-privacy.test.ts`. The production
@@ -268,6 +269,36 @@ An external `node_modules` Windows junction is rejected by Turbopack's workspace
 boundary; materialize the same installed dependencies locally instead of changing
 production configuration or dependency versions. Webpack remains an explicit
 diagnostic alternative, not a replacement for the default build verification.
+
+## Provider realtime integration — Phase 4.5.12 / Task 05
+
+Provider connections reuse the existing client and bind to the selected workspace.
+Audience envelopes must match its canonical workspace and membership; switching
+scope disposes old connections and pending work. HTTP remains authoritative.
+Shared agency unread (D1), personal review (D2) and durable inbox counts stay
+separate. Message/read hints refresh attention and the open conversation without
+reloading document/activity panels; viewing/lifecycle hints retain their mappings.
+
+Socket.IO transport failures reconnect through its Manager. Namespace middleware
+rejections require an explicit retry: the existing five-failure limit and jittered
+backoff now cover both paths. Pause cancels pending namespace retries; recovery
+requires successful session and workspace HTTP confirmation. Online/visibility
+events can retry recovery. Delayed responses cannot restore an older counter.
+
+Run the complete Vitest, typecheck, lint, formatting and default Turbopack build
+checks before acceptance. The affected browser suites are
+
+    node e2e/scripts/provider-team-messaging.mjs
+    node e2e/scripts/provider-member-platform.mjs
+    node e2e/scripts/provider-realtime-synthetic.mjs
+
+They use isolated ports 43119/43120 and synthetic HTTP/Socket.IO fixtures, never a
+database. Build reuse requires matching source/config/env hashes and flags. The
+realtime suite verifies five actual middleware rejections, stopped retries and
+online recovery; simulated bridge recovery is complementary. Its bridge requires
+an explicit build-time E2E flag and is absent from ordinary browser bundles.
+Validation builds with the bridge enabled must not be deployed. Real backend/
+frontend authorization and persistence acceptance remains Cross-Stack Task 06.
 
 ## Provider member identity platform integration
 
