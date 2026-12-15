@@ -1039,7 +1039,9 @@ describe("ApplicantWorkspaceView on compact viewports", () => {
     expect(await screen.findByText("Letzte Nachricht")).toBeInstanceOf(
       HTMLElement,
     );
-    expect(log.scrollTop).toBe(1000);
+    await waitFor(() => {
+      expect(log.scrollTop).toBe(1000);
+    });
     expect(
       screen.getByRole("textbox", { name: "Nachricht an Maria Schneider" }),
     ).toBeInstanceOf(HTMLElement);

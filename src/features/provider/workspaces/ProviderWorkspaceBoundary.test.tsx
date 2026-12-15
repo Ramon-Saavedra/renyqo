@@ -204,7 +204,9 @@ describe("provider workspace boundary", () => {
         workspaceId: workspaceA,
         membershipId: workspaceA,
       };
-      expect(getProviderRealtimeBinding()).toEqual(staleBinding);
+      await waitFor(() =>
+        expect(getProviderRealtimeBinding()).toEqual(staleBinding),
+      );
       expect(providerEnvelopeMatches(staleBinding)).toBe(true);
       const oldSignal =
         vi.mocked(readCurrentWorkspace).mock.calls[0]?.[0].signal;
