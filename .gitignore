@@ -50,4 +50,5 @@ next-env.d.ts
 /.automation/
 /.tmp/
 /.tmp-claude-design/
+.tmp-*.json
 
