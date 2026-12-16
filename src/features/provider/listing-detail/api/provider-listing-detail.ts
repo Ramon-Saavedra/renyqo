@@ -7,6 +7,13 @@ import {
   type PetPolicyBackend,
   type SmokingPolicyBackend,
 } from "@/lib/api/listings";
+import {
+  isRecord,
+  readBoolean,
+  readNumber,
+  readString,
+  type ApiRecord,
+} from "@/lib/api/response-mappers";
 import type { ListingDetail, ListingStatus } from "../types";
 
 export {
@@ -16,43 +23,6 @@ export {
   pauseProviderListing,
   resumeProviderListing,
 } from "../../listings-overview/api/provider-listings";
-
-type ApiRecord = Record<string, unknown>;
-
-function isRecord(value: unknown): value is ApiRecord {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readString(record: ApiRecord, keys: readonly string[]): string | null {
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === "string" && value.trim().length > 0) return value;
-  }
-  return null;
-}
-
-function readNumber(record: ApiRecord, keys: readonly string[]): number | null {
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === "number" && Number.isFinite(value)) return value;
-    if (typeof value === "string" && value.trim().length > 0) {
-      const parsed = Number(value);
-      if (Number.isFinite(parsed)) return parsed;
-    }
-  }
-  return null;
-}
-
-function readBoolean(
-  record: ApiRecord,
-  keys: readonly string[],
-): boolean | null {
-  for (const key of keys) {
-    const value = record[key];
-    if (typeof value === "boolean") return value;
-  }
-  return null;
-}
 
 function normalizeStatus(value: string | null): ListingStatus {
   switch (value?.toLowerCase()) {

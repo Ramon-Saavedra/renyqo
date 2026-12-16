@@ -11,8 +11,4 @@ export function countActiveFilters(filters: ListingFilters): number {
   return count;
 }
 
-export function hasActiveFilters(filters: ListingFilters): boolean {
-  return countActiveFilters(filters) > 0 || filters.query.trim().length > 0;
-}
-
 export { EMPTY_FILTERS };

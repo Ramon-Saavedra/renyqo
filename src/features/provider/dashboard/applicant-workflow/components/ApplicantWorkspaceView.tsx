@@ -14,7 +14,7 @@ import { invalidateListingApplicationData } from "@/features/applicant/listings/
 import { useRequestTabRefresh } from "../../hooks/TabRefreshProvider";
 import { applicantWorkflowCopy } from "../copy";
 import { useApplicantWorkspace } from "../hooks/useApplicantWorkspace";
-import { useCompactViewport } from "../hooks/useCompactViewport";
+import { useCompactViewport } from "@/lib/viewport/use-compact-viewport";
 import { useWorkflowSession, WorkflowSession } from "../workflow-session";
 import type { DeepLink } from "@/lib/navigation/deep-link";
 import { focusDeepLink } from "@/lib/navigation/deep-link-focus";

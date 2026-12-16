@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EMPTY_FILTERS } from "../types";
 import type { ListingFilters } from "../types";
-import { countActiveFilters, hasActiveFilters } from "./filter";
+import { countActiveFilters } from "./filter";
 
 function withFilters(patch: Partial<ListingFilters>): ListingFilters {
   return { ...EMPTY_FILTERS, ...patch };
@@ -20,18 +20,8 @@ describe("countActiveFilters", () => {
       ),
     ).toBe(3);
   });
-});
 
-describe("hasActiveFilters", () => {
-  it("is false for the empty filter set", () => {
-    expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false);
-  });
-
-  it("is true when only a query is present", () => {
-    expect(hasActiveFilters(withFilters({ query: "Freiburg" }))).toBe(true);
-  });
-
-  it("ignores a whitespace-only query", () => {
-    expect(hasActiveFilters(withFilters({ query: "   " }))).toBe(false);
+  it("is zero for the empty filter set", () => {
+    expect(countActiveFilters(EMPTY_FILTERS)).toBe(0);
   });
 });
