@@ -1,4 +1,3 @@
-import { EMPTY_FILTERS } from "../types";
 import type { ListingFilters } from "../types";
 
 export function countActiveFilters(filters: ListingFilters): number {
@@ -10,5 +9,3 @@ export function countActiveFilters(filters: ListingFilters): number {
   if (filters.onlyMatching) count += 1;
   return count;
 }
-
-export { EMPTY_FILTERS };
