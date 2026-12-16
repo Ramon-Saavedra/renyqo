@@ -12,20 +12,8 @@ import type {
   WorkflowInterestInput,
   WorkflowScheduleInput,
 } from "@/lib/viewing-workflow/command-schema";
-import {
-  proposalHistoryItemSchema,
-  proposalHistoryPageSchema,
-} from "@/lib/viewing-workflow/history-schema";
-import type {
-  ProposalHistoryItem,
-  ProposalHistoryPage,
-} from "@/lib/viewing-workflow/history-schema";
 import { viewingWorkflowSnapshotSchema } from "@/lib/viewing-workflow/snapshot-schema";
 import type { ViewingWorkflowSnapshot } from "@/lib/viewing-workflow/snapshot-schema";
-import {
-  proposalHistorySearch,
-  type ProposalHistoryQuery,
-} from "./history-query";
 import { postWorkflowCommand, readWorkflow, workflowPath } from "./transport";
 
 function base(applicationId: string): string {
@@ -40,42 +28,6 @@ export function getApplicantViewingWorkflow(
     base(applicationId),
     viewingWorkflowSnapshotSchema,
     options,
-  );
-}
-
-export async function getApplicantProposalHistory(
-  applicationId: string,
-  query?: ProposalHistoryQuery,
-  options?: ApiRequestOptions,
-): Promise<ProposalHistoryPage> {
-  const search = proposalHistorySearch(query);
-  return readWorkflow(
-    `${base(applicationId)}/proposals?${search}`,
-    proposalHistoryPageSchema,
-    options,
-  );
-}
-
-export function getApplicantProposal(
-  applicationId: string,
-  proposalId: string,
-  options?: ApiRequestOptions,
-): Promise<ProposalHistoryItem> {
-  return readWorkflow(
-    `${base(applicationId)}/proposals/${encodeURIComponent(proposalId)}`,
-    proposalHistoryItemSchema,
-    options,
-  );
-}
-
-export function reconcileApplicantViewingWorkflow(
-  applicationId: string,
-  body: WorkflowCommandInput,
-): Promise<WorkflowCommandResult> {
-  return postWorkflowCommand(
-    `${base(applicationId)}/reconcile`,
-    workflowCommandSchema,
-    body,
   );
 }
 

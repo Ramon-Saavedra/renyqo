@@ -13,8 +13,6 @@ export type ApplicantPetPolicy = "ALLOWED" | "BY_ARRANGEMENT" | "NOT_ALLOWED";
 
 export type SortKey = "newest" | "price-asc" | "price-desc" | "area-desc";
 
-export type FilterKey = "coldRent" | "rooms" | "livingArea" | "availableFrom";
-
 export type ListingApplicationStatus =
   "ACTIVE" | "WAITING" | "REJECTED" | "ACCEPTED";
 

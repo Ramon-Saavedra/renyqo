@@ -16,5 +16,3 @@ export const SHARED_ACTIVITY_EVENT_LABEL = {
   VIEWING_CONSIDERATION_CHANGED: "Prüfung aktualisiert",
   VIEWING_WORKFLOW_CLOSED: "Besichtigungsablauf geschlossen",
 } as const;
-
-export type SharedActivityEvent = keyof typeof SHARED_ACTIVITY_EVENT_LABEL;

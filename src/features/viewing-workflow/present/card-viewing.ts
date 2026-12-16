@@ -53,7 +53,6 @@ export const cardViewingSchema = viewingSummarySchema.extend({
 export const providerCardViewingSchema = z.object(currentCardViewingFields);
 
 export type CardViewing = z.infer<typeof cardViewingSchema>;
-export type ProviderCardViewing = z.infer<typeof providerCardViewingSchema>;
 
 export interface CurrentCardViewingSource {
   readonly mode?: CardViewing["mode"] | undefined;

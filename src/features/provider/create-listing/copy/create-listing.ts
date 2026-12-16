@@ -28,7 +28,6 @@ export const BEDROOM_OPTIONS: readonly string[] = rangeStep(0, 50, 1);
 export type RoomOption = string;
 
 export const SECTION_IDS = ["sec-01", "sec-02", "sec-03"] as const;
-export type SectionId = (typeof SECTION_IDS)[number];
 
 export const OBJECT_TYPE_LABELS: Record<ObjectType, string> = {
   wohnung: "Wohnung",
