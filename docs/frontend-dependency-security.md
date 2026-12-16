@@ -41,10 +41,17 @@ and that `npm audit` / `audit-dev-high.mjs` still pass.
 ## Development audit allowlist
 
 `.github/scripts/audit-dev-high.mjs` runs on full lockfile audits in CI. It allows
-exactly one known unpatched high/critical advisory in the dev toolchain:
+exactly one GHSA identifier that `npm audit` may still flag in the dev dependency
+tree even though the advisory is no longer actionable:
 
-- `GHSA-vfj7-8cjw-p6xm` — allowed until an upstream Vitest/Vite-related fix is
-  available and validated.
+- [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) —
+  withdrawn GitHub advisory for transitive **`braces`** (micromatch / glob-style dev
+  tooling such as ESLint and file matchers), not Vitest or Vite. GitHub withdrew it
+  as not practically exploitable; npm may continue to surface it at high severity
+  with no patched release. The allowlist avoids a false failing `audit-deps-dev`
+  job until the audit database and lockfile resolution no longer report it. Revisit
+  when `npm audit` stops listing this GHSA; do not treat it as an open production
+  vulnerability.
 
 Production PR checks use `npm audit --package-lock-only --omit=dev --audit-level=high`
 (`audit-deps-prod`). Do not use `npm audit fix` or `npm audit fix --force` in
