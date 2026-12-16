@@ -61,5 +61,3 @@ export const publishSchema = z
       });
     }
   });
-
-export type PublishInput = z.input<typeof publishSchema>;

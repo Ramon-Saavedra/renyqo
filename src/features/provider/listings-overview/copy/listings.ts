@@ -67,12 +67,6 @@ export const listingsCopy = {
     newLabel: "Weiteres Mietobjekt anlegen",
     newHref: "/provider/listings/new",
   },
-  trust: {
-    lead: "Anforderungen sind ",
-    leadStrong: "praktische Erwartungen",
-    leadTail:
-      " — kein Ausschlusskriterium. SCHUFA & Einkommen werden strukturiert angezeigt.",
-  },
   toolbar: {
     searchPlaceholder: "Suche nach Adresse, Titel oder Ort",
     searchClearLabel: "Suche leeren",

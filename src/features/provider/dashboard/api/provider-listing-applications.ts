@@ -32,9 +32,6 @@ const providerWaitingCountResponseSchema = z.object({
   waitingCount: z.number().int().min(0),
 });
 
-export type ProviderApplicantSummary = z.infer<
-  typeof providerApplicantSummarySchema
->;
 export type ProviderActiveApplication = z.infer<
   typeof providerActiveApplicationSchema
 >;

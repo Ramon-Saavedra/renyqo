@@ -203,7 +203,6 @@ export const applicantWorkspaceSchema = z.object({
 
 export type ApplicantWorkspace = z.infer<typeof applicantWorkspaceSchema>;
 export type WorkspaceDocumentRequest = z.infer<typeof documentRequestSchema>;
-export type WorkspaceViewing = z.infer<typeof viewingSchema>;
 export type WorkspaceActivityItem = z.infer<typeof activityItemSchema>;
 export type ProviderPendingAction = z.infer<typeof providerPendingActionSchema>;
 
