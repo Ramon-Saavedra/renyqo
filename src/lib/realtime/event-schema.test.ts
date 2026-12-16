@@ -98,6 +98,36 @@ describe("parseDomainEvent", () => {
     expect(parseDomainEvent(withoutConversation)).toBeNull();
   });
 
+  it("accepts workflow revision zero and rejects negative or fractional revisions", () => {
+    const base = {
+      eventId: "event-viewing-zero",
+      type: "application.viewing.changed",
+      schemaVersion: 1,
+      occurredAt,
+      applicationId: "application-1",
+      payload: {
+        listingId: "listing-1",
+        workflowId: "workflow-1",
+        workflowRevision: 0,
+      },
+    };
+    expect(parseDomainEvent(base)?.payload).toMatchObject({
+      workflowRevision: 0,
+    });
+    expect(
+      parseDomainEvent({
+        ...base,
+        payload: { ...base.payload, workflowRevision: -1 },
+      }),
+    ).toBeNull();
+    expect(
+      parseDomainEvent({
+        ...base,
+        payload: { ...base.payload, workflowRevision: 0.5 },
+      }),
+    ).toBeNull();
+  });
+
   it("rejects unsupported versions, types, and malformed payloads", () => {
     expect(parseDomainEvent(messageEvent({ schemaVersion: 2 }))).toBeNull();
     expect(

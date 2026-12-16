@@ -122,6 +122,39 @@ describe("viewing workflow snapshot", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("parses listing retirement closure reason from the backend contract", () => {
+    const parsed = viewingWorkflowSnapshotSchema.parse({
+      ...emptySnapshot,
+      mode: "CURRENT",
+      workflowId: "workflow-1",
+      workflowRevision: 2,
+      state: "CLOSED",
+      closure: {
+        state: "CLOSED",
+        reason: "LISTING_RETIRED",
+        closedAt: AT,
+      },
+    });
+    expect(parsed.closure?.reason).toBe("LISTING_RETIRED");
+  });
+
+  it("rejects the superseded LISTING_ARCHIVED closure reason", () => {
+    expect(
+      viewingWorkflowSnapshotSchema.safeParse({
+        ...emptySnapshot,
+        mode: "CURRENT",
+        workflowId: "workflow-1",
+        workflowRevision: 2,
+        state: "CLOSED",
+        closure: {
+          state: "CLOSED",
+          reason: "LISTING_ARCHIVED",
+          closedAt: AT,
+        },
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("viewing workflow commands", () => {

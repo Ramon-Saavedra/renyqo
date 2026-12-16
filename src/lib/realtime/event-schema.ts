@@ -65,7 +65,7 @@ export const domainEventSchema = z.discriminatedUnion("type", [
     payload: z.strictObject({
       listingId: z.string().min(1),
       workflowId: z.string().min(1).nullish(),
-      workflowRevision: z.number().int().positive().nullish(),
+      workflowRevision: z.number().int().nonnegative().nullish(),
     }),
   }),
   z.strictObject({

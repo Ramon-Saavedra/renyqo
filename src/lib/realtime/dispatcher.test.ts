@@ -77,6 +77,26 @@ describe("dispatchDomainEvent", () => {
     expect(handlers.summary).toHaveBeenNthCalledWith(2, "application-1");
   });
 
+  it("routes viewing invalidation when workflow revision is zero", () => {
+    const handlers = ports();
+    dispatchDomainEvent(
+      {
+        eventId: "event-viewing-zero",
+        type: "application.viewing.changed",
+        schemaVersion: 1,
+        occurredAt,
+        applicationId: "application-1",
+        payload: {
+          listingId: "listing-1",
+          workflowId: "workflow-1",
+          workflowRevision: 0,
+        },
+      },
+      handlers,
+    );
+    expect(handlers.viewing).toHaveBeenCalledWith("application-1", "listing-1");
+  });
+
   it("routes domain events by their identifiers and ignores a repeated event id", () => {
     const handlers = ports();
     const viewing = {
