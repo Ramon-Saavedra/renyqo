@@ -19,7 +19,6 @@
     "test:e2e:provider-realtime-synthetic": "node e2e/scripts/provider-realtime-synthetic.mjs"
   },
   "dependencies": {
-    "lucide": "^1.89.0",
     "lucide-react": "^1.89.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
