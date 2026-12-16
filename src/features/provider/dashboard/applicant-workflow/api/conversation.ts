@@ -35,12 +35,6 @@ export function nextConversationSequence(
   return nextAfterSequence;
 }
 
-export async function collectConversationMessages(
-  loadPage: (afterSequence: number) => Promise<ConversationHistory>,
-): Promise<ConversationMessage[]> {
-  return (await collectConversation(loadPage)).messages;
-}
-
 export async function collectConversation(
   loadPage: (afterSequence: number) => Promise<ConversationHistory>,
 ): Promise<ConversationHistory> {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as ApiClient from "@/lib/api/client";
 import { apiGet, apiPatch, apiPost } from "@/lib/api/client";
 import {
-  collectConversationMessages,
+  collectConversation,
   getConversationHistory,
   markConversationRead,
   nextConversationSequence,
@@ -94,7 +94,7 @@ describe("conversation contract", () => {
       })
       .mockResolvedValueOnce(history([second]));
 
-    const messages = await collectConversationMessages(loadPage);
+    const messages = (await collectConversation(loadPage)).messages;
 
     expect(messages.map((entry) => entry.id)).toEqual([
       "message-1",
