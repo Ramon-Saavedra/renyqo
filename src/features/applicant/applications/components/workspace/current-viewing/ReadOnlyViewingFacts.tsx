@@ -7,7 +7,7 @@ const CLOSURE_TEXT = {
   APPLICATION_REJECTED: "Die Bewerbung wurde abgelehnt.",
   APPLICATION_ACCEPTED: "Die Bewerbung wurde angenommen.",
   LISTING_RENTED: "Die Wohnung wurde vergeben.",
-  LISTING_ARCHIVED: "Das Inserat wurde archiviert.",
+  LISTING_RETIRED: "Das Inserat wurde archiviert.",
   LISTING_UNPUBLISHED: "Das Inserat ist nicht mehr veröffentlicht.",
   ELIGIBILITY_REJECTED: "Die Bewerbung erfüllt die Voraussetzungen nicht.",
   POST_VIEWING_RESPONSE_EXPIRED:

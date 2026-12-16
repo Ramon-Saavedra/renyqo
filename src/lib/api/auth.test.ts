@@ -183,14 +183,14 @@ describe("password recovery", () => {
     );
   });
 
-  it("sends the reset token and new password to the reset endpoint", async () => {
+  it("sends the reset token and password to the reset endpoint", async () => {
     vi.mocked(apiPostJsonVoid).mockResolvedValue(undefined);
 
-    await resetPassword({ token: "reset-token", newPassword: "Secure123!" });
+    await resetPassword({ token: "reset-token", password: "Secure123!" });
 
     expect(apiPostJsonVoid).toHaveBeenCalledWith(
       "/api/v1/auth/reset-password",
-      { token: "reset-token", newPassword: "Secure123!" },
+      { token: "reset-token", password: "Secure123!" },
     );
   });
 });

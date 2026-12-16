@@ -59,7 +59,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
     setLoading(true);
     try {
-      await resetPassword({ token, newPassword: password });
+      await resetPassword({ token, password });
       router.replace("/login?reset=success");
     } catch (err) {
       const message = resolveResetPasswordErrorMessage(

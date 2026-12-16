@@ -83,7 +83,7 @@ describe("ResetPasswordForm", () => {
 
     expect(resetPassword).toHaveBeenCalledWith({
       token: "reset-token",
-      newPassword: "Secure123!",
+      password: "Secure123!",
     });
     expect(mockReplace).toHaveBeenCalledWith("/login?reset=success");
   });

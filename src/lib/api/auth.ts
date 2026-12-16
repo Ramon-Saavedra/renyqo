@@ -45,7 +45,7 @@ export interface ForgotPasswordPayload {
 
 export interface ResetPasswordPayload {
   readonly token: string;
-  readonly newPassword: string;
+  readonly password: string;
 }
 
 export async function register(payload: RegisterPayload): Promise<SafeUser> {
