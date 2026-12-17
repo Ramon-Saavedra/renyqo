@@ -23,7 +23,7 @@ The public home page links to registration and login. Signed-in visitors are sen
 - **Icons:** `lucide-react` for interface icons and `react-icons` for brand marks.
 - **Testing:** Vitest 4, Testing Library, and jsdom. A separate headed Playwright script exists for a local capture flow and is not part of CI.
 - **Quality:** ESLint 9 (`eslint-config-next`) and Prettier 3.
-- **Runtime image:** Node.js 22.23.5. CI and the Docker image both use Node 22.23.5.
+- **Runtime image:** Node.js 22.24.0. CI and the Docker image both use Node 22.24.0.
 
 `next.config.ts` sets `Referrer-Policy` to `strict-origin` and allows optimized images from `res.cloudinary.com`.
 
@@ -109,7 +109,7 @@ src/
 
 ### Prerequisites
 
-- Node.js 22.23.5+
+- Node.js 22.24.0+
 - npm 10+
 
 ### Install and run
@@ -328,7 +328,7 @@ Format, lint, typecheck, and test are enforced by CI, not by client-side hooks. 
 
 ## Docker
 
-The project ships a multi-stage [`Dockerfile`](Dockerfile). The final stage is `node:20-alpine`, runs the Next.js standalone server as a non-root `nextjs` user, and defines a wget healthcheck. npm is removed from that stage. The Docker build context excludes tests and markdown.
+The project ships a multi-stage [`Dockerfile`](Dockerfile). The final stage uses the pinned Node.js 22.24.0 Alpine image (see `.nvmrc`), runs the Next.js standalone server as a non-root `nextjs` user, and defines a wget healthcheck. npm is removed from that stage. The Docker build context excludes tests and markdown.
 
 ```bash
 docker build -t renyqo .

@@ -5,6 +5,16 @@ CI audit policy for the Next.js frontend. Versions and integrity hashes live in
 `package-lock.json`; production runtime uses the standalone output from `npm run
 build` (see `Dockerfile`).
 
+## Node.js and TypeScript toolchain
+
+| Topic                | Policy                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js release line | 22 LTS only (no Node 23+ in CI or Docker).                                                                                                  |
+| Pinned runtime       | **22.24.0** — `.nvmrc`, `package.json` `engines.node` (`>=22.24.0 <23`), GitHub Actions `node-version`, and `Dockerfile` base image digest. |
+| `@types/node`        | Major **22** aligned with the runtime; upgrade with Node 22 image bumps.                                                                    |
+| TypeScript           | `typescript@^5` in `devDependencies`; keep frontend and backend majors independent unless a framework requires a coordinated bump.          |
+| Upgrades             | Bump `.nvmrc`, `engines`, CI, and Docker digest together; run `npm ci`, typecheck, build, and security gates before merge.                  |
+
 ## Direct dependencies (classification)
 
 | Package                                            | Section                    | Role                                                                                                                                                                                                                                                                 |
