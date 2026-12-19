@@ -16,6 +16,7 @@ function websocketOrigin(apiUrl: string): string {
 }
 
 export function buildContentSecurityPolicy(apiUrl: string): string {
+  const isDevelopment = process.env.NODE_ENV === "development";
   const connectSources = ["'self'", apiUrl, websocketOrigin(apiUrl)]
     .filter(Boolean)
     .join(" ");
@@ -26,7 +27,7 @@ export function buildContentSecurityPolicy(apiUrl: string): string {
     "form-action 'self'",
     "frame-ancestors 'none'",
     "object-src 'none'",
-    "script-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     `connect-src ${connectSources}`,
     "img-src 'self' data: blob: https://res.cloudinary.com",

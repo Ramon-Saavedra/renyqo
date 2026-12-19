@@ -28,6 +28,41 @@ describe("response security headers", () => {
     ).toBe(csp);
   });
 
+  it("allows eval only for Next.js development debugging", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3001");
+    const { buildAppSecurityHeaders } =
+      await import("./response-security-headers");
+    const csp = buildAppSecurityHeaders().find(
+      (header) => header.key === "Content-Security-Policy",
+    )?.value;
+    expect(csp).toContain("script-src 'self' 'unsafe-inline' 'unsafe-eval'");
+  });
+
+  it.each([
+    { mode: "production", synthetic: "" },
+    { mode: "production", synthetic: "true" },
+    { mode: "test", synthetic: "" },
+  ])(
+    "disallows eval in $mode with synthetic=$synthetic",
+    async ({ mode, synthetic }) => {
+      stubProductionDeployable();
+      vi.stubEnv("NODE_ENV", mode);
+      vi.stubEnv("NEXT_PUBLIC_SYNTHETIC_E2E_BUILD", synthetic);
+      const { buildContentSecurityPolicy, buildAppSecurityHeaders } =
+        await import("./response-security-headers");
+      expect(
+        buildContentSecurityPolicy("https://api.example.test"),
+      ).not.toContain("'unsafe-eval'");
+      expect(
+        buildAppSecurityHeaders().find(
+          (header) => header.key === "Content-Security-Policy",
+        )?.value,
+      ).not.toContain("'unsafe-eval'");
+    },
+  );
+
   it("omits HSTS outside deployable HTTPS production", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3000");

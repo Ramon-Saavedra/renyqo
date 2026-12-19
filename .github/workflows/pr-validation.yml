@@ -149,6 +149,9 @@ jobs:
           name: next-build
           path: .next
       - name: Start server
+        env:
+          NEXT_PUBLIC_API_URL: https://ci-api.renyqo.invalid
+          NEXT_PUBLIC_SITE_URL: https://ci.renyqo.invalid
         run: NODE_ENV=production npm start &
       - name: Verify server
         run: |
