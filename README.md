@@ -331,7 +331,10 @@ Format, lint, typecheck, and test are enforced by CI, not by client-side hooks. 
 The project ships a multi-stage [`Dockerfile`](Dockerfile). The final stage uses the pinned Node.js 22.24.0 Alpine image (see `.nvmrc`), runs the Next.js standalone server as a non-root `nextjs` user, and defines a wget healthcheck. npm is removed from that stage. The Docker build context excludes tests and markdown.
 
 ```bash
-docker build -t renyqo .
+docker build -t renyqo \
+  --build-arg NEXT_PUBLIC_API_URL=https://api.example.test \
+  --build-arg NEXT_PUBLIC_SITE_URL=https://app.example.test \
+  .
 docker run -p 3000:3000 renyqo
 ```
 

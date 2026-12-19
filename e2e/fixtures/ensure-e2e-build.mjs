@@ -51,6 +51,7 @@ export function ensureE2eBuild({ realtime = false } = {}) {
     realtime,
     realtimeFlag: realtime ? "true" : "false",
     bridgeFlag: realtime ? "true" : "false",
+    syntheticE2eBuild: "true",
     inputDigest: inputDigest(),
     publicEnvironment: Object.fromEntries(
       Object.entries(process.env)
@@ -83,6 +84,7 @@ export function ensureE2eBuild({ realtime = false } = {}) {
         NEXT_PUBLIC_SITE_URL: desired.siteUrl,
         NEXT_PUBLIC_REALTIME_ENABLED: desired.realtimeFlag,
         NEXT_PUBLIC_E2E_REALTIME_BRIDGE: desired.bridgeFlag,
+        NEXT_PUBLIC_SYNTHETIC_E2E_BUILD: desired.syntheticE2eBuild,
       },
     },
   );

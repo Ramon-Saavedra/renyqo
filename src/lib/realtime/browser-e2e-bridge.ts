@@ -29,8 +29,15 @@ declare global {
   }
 }
 
+function isBrowserE2eBridgeAuthorized(): boolean {
+  return (
+    process.env.NEXT_PUBLIC_E2E_REALTIME_BRIDGE === "true" &&
+    process.env.NEXT_PUBLIC_SYNTHETIC_E2E_BUILD === "true"
+  );
+}
+
 export function installBrowserRealtimeE2eBridge(): void {
-  if (process.env.NEXT_PUBLIC_E2E_REALTIME_BRIDGE !== "true") return;
+  if (!isBrowserE2eBridgeAuthorized()) return;
   if (typeof window === "undefined") return;
   window.renyqoRealtimeBrowserE2e = {
     scheduleConversationMessage,

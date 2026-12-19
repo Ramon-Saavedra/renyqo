@@ -9,17 +9,26 @@ afterEach(() => {
 });
 
 describe("build-gated browser validation bridge", () => {
-  it.each([undefined, "false", "1"])(
-    "does not install with flag %s",
-    (flag) => {
+  it.each([
+    undefined,
+    "false",
+    "1",
+    { bridge: "true", synthetic: "false" },
+    { bridge: "false", synthetic: "true" },
+  ])("does not install outside an authorized synthetic build (%s)", (flag) => {
+    if (typeof flag === "object") {
+      vi.stubEnv("NEXT_PUBLIC_E2E_REALTIME_BRIDGE", flag.bridge);
+      vi.stubEnv("NEXT_PUBLIC_SYNTHETIC_E2E_BUILD", flag.synthetic);
+    } else {
       vi.stubEnv("NEXT_PUBLIC_E2E_REALTIME_BRIDGE", flag);
-      installBrowserRealtimeE2eBridge();
-      expect(window.renyqoRealtimeBrowserE2e).toBeUndefined();
-    },
-  );
+    }
+    installBrowserRealtimeE2eBridge();
+    expect(window.renyqoRealtimeBrowserE2e).toBeUndefined();
+  });
 
   it("keeps simulated recovery only in an explicitly opted-in validation build", () => {
     vi.stubEnv("NEXT_PUBLIC_E2E_REALTIME_BRIDGE", "true");
+    vi.stubEnv("NEXT_PUBLIC_SYNTHETIC_E2E_BUILD", "true");
     installBrowserRealtimeE2eBridge();
     const bridge = window.renyqoRealtimeBrowserE2e;
     expect(bridge).toBeDefined();
