@@ -121,6 +121,9 @@ jobs:
           restore-keys: nextjs-${{ runner.os }}-
       - run: npm ci --no-audit
       - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://ci-api.renyqo.invalid
+          NEXT_PUBLIC_SITE_URL: https://ci.renyqo.invalid
       - uses: actions/upload-artifact@v7
         with:
           name: next-build
@@ -166,7 +169,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build Docker image
-        run: docker build -t renyqo:ci .
+        run: |
+          docker build -t renyqo:ci \
+            --build-arg NEXT_PUBLIC_API_URL=https://ci-api.renyqo.invalid \
+            --build-arg NEXT_PUBLIC_SITE_URL=https://ci.renyqo.invalid \
+            .
       - name: Export Docker image
         run: docker save renyqo:ci | gzip > renyqo-ci.tar.gz
       - uses: actions/upload-artifact@v7
