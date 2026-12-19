@@ -209,6 +209,7 @@ export function useAiCapture(setField: SetDraftField): UseAiCaptureResult {
 
   useEffect(
     () => () => {
+      recordingRequestRef.current += 1;
       abortControllerRef.current?.abort();
       clearRecordingTimer();
       stopMediaStream();
