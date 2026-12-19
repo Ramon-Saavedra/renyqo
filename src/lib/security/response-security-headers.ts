@@ -2,6 +2,9 @@ import { API_URL } from "../env/index";
 
 export const REFERRER_POLICY = "strict-origin-when-cross-origin";
 
+export const PERMISSIONS_POLICY =
+  "camera=(), microphone=(self), geolocation=(), payment=()";
+
 function websocketOrigin(apiUrl: string): string {
   try {
     const url = new URL(apiUrl);
@@ -46,7 +49,7 @@ export function buildAppSecurityHeaders(): Array<{
     { key: "X-Frame-Options", value: "DENY" },
     {
       key: "Permissions-Policy",
-      value: "camera=(), microphone=(), geolocation=(), payment=()",
+      value: PERMISSIONS_POLICY,
     },
     {
       key: "Content-Security-Policy",

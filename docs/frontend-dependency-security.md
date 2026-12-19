@@ -7,11 +7,7 @@ build` (see `Dockerfile`).
 
 ## HTTP security headers
 
-`next.config.ts` applies `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, and a staged `Content-Security-Policy` that allows Next.js inline script/style requirements, `connect-src` to the configured public API and WebSocket origin, and Cloudinary images. Deployable HTTPS production builds also emit `Strict-Transport-Security`. Synthetic E2E production builds and local development omit HSTS so loopback HTTP remains usable.
-
-## HTTP security headers
-
-`next.config.ts` applies `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, and a staged `Content-Security-Policy` that allows Next.js inline script/style requirements, `connect-src` to the configured public API and WebSocket origin, and Cloudinary images. Deployable HTTPS production builds also emit `Strict-Transport-Security`. Synthetic E2E production builds and local development omit HSTS so loopback HTTP remains usable.
+`next.config.ts` applies `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, and a staged `Content-Security-Policy` that allows Next.js inline script/style requirements, `connect-src` to the configured public API and WebSocket origin, and Cloudinary images. Deployable HTTPS production builds also emit `Strict-Transport-Security`. Synthetic E2E production builds and local development omit HSTS so loopback HTTP remains usable. `Permissions-Policy` allows `microphone=(self)` so provider AI listing voice capture (`getUserMedia` / `MediaRecorder`) works while other sensitive capabilities remain disabled.
 
 ## Node.js and TypeScript toolchain
 

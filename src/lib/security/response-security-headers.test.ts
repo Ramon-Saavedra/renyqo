@@ -41,6 +41,19 @@ describe("response security headers", () => {
     ).toBe(false);
   });
 
+  it("allows microphone only for same-origin voice capture", async () => {
+    stubProductionDeployable();
+    const { PERMISSIONS_POLICY, buildAppSecurityHeaders } =
+      await import("./response-security-headers");
+    expect(PERMISSIONS_POLICY).toBe(
+      "camera=(), microphone=(self), geolocation=(), payment=()",
+    );
+    expect(
+      buildAppSecurityHeaders().find((h) => h.key === "Permissions-Policy")
+        ?.value,
+    ).toBe(PERMISSIONS_POLICY);
+  });
+
   it("enables HSTS for deployable HTTPS production", async () => {
     stubProductionDeployable();
     const { buildAppSecurityHeaders } =
