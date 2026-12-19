@@ -5,6 +5,16 @@ CI audit policy for the Next.js frontend. Versions and integrity hashes live in
 `package-lock.json`; production runtime uses the standalone output from `npm run
 build` (see `Dockerfile`).
 
+## HTTP security headers
+
+`next.config.ts` applies `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, and a staged `Content-Security-Policy` that allows Next.js inline script/style requirements, `connect-src` to the configured public API and WebSocket origin, and Cloudinary images. Deployable HTTPS production builds also emit `Strict-Transport-Security`. Synthetic E2E production builds and local development omit HSTS so loopback HTTP remains usable. `Permissions-Policy` allows `microphone=(self)` so provider AI listing voice capture (`getUserMedia` / `MediaRecorder`) works while other sensitive capabilities remain disabled.
+
+The maintained smoke command is `node e2e/scripts/permissions-policy-voice-smoke.mjs`.
+It reuses the E2E production-build fixture and checks real response headers,
+client hydration, CSP, and `getUserMedia`/`MediaRecorder` with Chromium's fake
+audio device. It also verifies track cleanup and rejection under a denying
+Permissions-Policy; it never requires the physical microphone.
+
 ## Node.js and TypeScript toolchain
 
 | Topic                | Policy                                                                                                                                      |

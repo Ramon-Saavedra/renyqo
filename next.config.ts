@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
-export const REFERRER_POLICY = "strict-origin";
+import { buildAppSecurityHeaders } from "./src/lib/security/response-security-headers";
+
+export { REFERRER_POLICY } from "./src/lib/security/response-security-headers";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
@@ -18,12 +20,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: [
-          {
-            key: "Referrer-Policy",
-            value: REFERRER_POLICY,
-          },
-        ],
+        headers: buildAppSecurityHeaders(),
       },
     ];
   },
