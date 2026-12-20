@@ -298,14 +298,16 @@ realtime suite verifies five actual middleware rejections, stopped retries and
 online recovery; simulated bridge recovery is complementary. Its bridge requires
 an explicit build-time E2E flag and is absent from ordinary browser bundles.
 Validation builds with the bridge enabled must not be deployed. Real backend/
-frontend authorization and persistence acceptance remains Cross-Stack Task 06.
+frontend authorization and persistence acceptance remains Phase 07 Cross-Stack
+(`--suite phase3b`, thirty scenarios on pinned SHAs).
 
 ## Provider member identity platform integration
 
 Task 03 consumes current listing responsibility and historical verification
 decision snapshots through the existing Provider identity architecture. See
 [contracts, surfaces and validation](docs/member-identity-platform-integration.md).
-Browser checks use synthetic HTTP; real Cross-Stack acceptance remains pending.
+Browser checks use synthetic HTTP; Phase 07 full Cross-Stack acceptance remains
+pending until a passing `phase3b` run is recorded.
 
 ## Continuous integration
 

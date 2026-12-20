@@ -1,6 +1,7 @@
 import { verifyRealtimeRecovery } from "../fixtures/realtime-recovery-checks.mjs";
 // Synthetic Provider realtime: HTTP fixtures + Socket.IO on 127.0.0.1:43119.
-// Not Cross-Stack Task 06; exercises bundled frontend socket handling.
+// Synthetic frontend socket handling; does not establish Phase 07 Cross-Stack
+// acceptance (--suite phase3b). Task 06 is the historical implementation milestone.
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
