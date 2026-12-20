@@ -96,8 +96,10 @@ with three authorized Provider fixture members. They do not prove live backend
 authorization, database persistence or Cross-Stack acceptance. The archive row
 is an explicit synthetic client state; the default backend listing query can
 exclude retired resources. No Docker resources or persistent E2E database are
-used. Real Cross-Stack integration remains pending Task 06; localhost:5434
-reconciliation belongs to Task 05A.
+used. Task 06 is the historical implementation milestone. Current Cross-Stack
+acceptance is the Phase 07 operator gate (`--suite phase3b`, thirty scenarios
+on recorded source identities); these synthetic checks do not establish it.
+The persistent E2E database reconciliation belongs to historical Task 05A.
 
 Backend and frontend independently retain the reviewed 17-entry golden contract.
 Current ordered identifier/light/dark SHA-256:
