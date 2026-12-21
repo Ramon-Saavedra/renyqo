@@ -11,6 +11,10 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 30
+    ignore:
+      # eslint-config-next@16 peerOptional caps TypeScript below 6.1 (TS 7 breaks npm ci).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       nextjs:
         patterns:

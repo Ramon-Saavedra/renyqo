@@ -235,13 +235,16 @@ describe("ConversationComposer", () => {
     textarea.style.borderBottomWidth = "1px";
 
     rerender(<ConversationComposer {...props} value="Eine längere Antwort" />);
-    expect(textarea.style.height).toBe("98px");
+    const borderHeight =
+      parseFloat(getComputedStyle(textarea).borderTopWidth) +
+      parseFloat(getComputedStyle(textarea).borderBottomWidth);
+    expect(textarea.style.height).toBe(`${contentHeight + borderHeight}px`);
     expect(textarea.rows).toBe(1);
     expect(screen.getByRole("button", { name: "Senden" }).textContent).toBe("");
 
     contentHeight = 24;
     rerender(<ConversationComposer {...props} value="" />);
-    expect(textarea.style.height).toBe("26px");
+    expect(textarea.style.height).toBe(`${contentHeight + borderHeight}px`);
   });
 
   it("leaves the controlled draft untouched after submit and an error", async () => {
