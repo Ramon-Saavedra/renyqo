@@ -223,25 +223,49 @@ describe("ConversationComposer", () => {
   });
 
   it("adjusts the measured input height as the controlled draft grows and clears", () => {
-    const props = composerProps();
-    const { rerender } = render(<ConversationComposer {...props} value="" />);
-    const textarea = screen.getByRole<HTMLTextAreaElement>("textbox");
-    let contentHeight = 96;
-    Object.defineProperty(textarea, "scrollHeight", {
-      configurable: true,
-      get: () => contentHeight,
-    });
-    textarea.style.borderTopWidth = "1px";
-    textarea.style.borderBottomWidth = "1px";
+    const borderHeight = 2;
+    const nativeGetComputedStyle = window.getComputedStyle.bind(window);
+    const getComputedStyleSpy = vi
+      .spyOn(window, "getComputedStyle")
+      .mockImplementation((element, pseudo) => {
+        if (element instanceof HTMLTextAreaElement) {
+          return {
+            borderTopWidth: "1px",
+            borderBottomWidth: "1px",
+          } as CSSStyleDeclaration;
+        }
+        return nativeGetComputedStyle(element, pseudo);
+      });
 
-    rerender(<ConversationComposer {...props} value="Eine längere Antwort" />);
-    expect(textarea.style.height).toBe("98px");
-    expect(textarea.rows).toBe(1);
-    expect(screen.getByRole("button", { name: "Senden" }).textContent).toBe("");
+    try {
+      const props = composerProps();
+      const { rerender } = render(<ConversationComposer {...props} value="" />);
+      const textarea = screen.getByRole<HTMLTextAreaElement>("textbox");
+      let contentHeight = 96;
+      Object.defineProperty(textarea, "scrollHeight", {
+        configurable: true,
+        get: () => contentHeight,
+      });
 
-    contentHeight = 24;
-    rerender(<ConversationComposer {...props} value="" />);
-    expect(textarea.style.height).toBe("26px");
+      rerender(
+        <ConversationComposer {...props} value="Eine längere Antwort" />,
+      );
+      expect(getComputedStyleSpy).toHaveBeenCalledWith(textarea);
+      const tallHeight = `${contentHeight + borderHeight}px`;
+      expect(textarea.style.height).toBe(tallHeight);
+      expect(textarea.rows).toBe(1);
+      expect(screen.getByRole("button", { name: "Senden" }).textContent).toBe(
+        "",
+      );
+
+      contentHeight = 24;
+      rerender(<ConversationComposer {...props} value="" />);
+      const shortHeight = `${contentHeight + borderHeight}px`;
+      expect(textarea.style.height).toBe(shortHeight);
+      expect(parseFloat(tallHeight)).toBeGreaterThan(parseFloat(shortHeight));
+    } finally {
+      getComputedStyleSpy.mockRestore();
+    }
   });
 
   it("leaves the controlled draft untouched after submit and an error", async () => {
