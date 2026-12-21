@@ -60,7 +60,7 @@
     "prettier": "3.10.2",
     "socket.io": "^4.8.4",
     "tailwindcss": "^4",
-    "typescript": "^5",
+    "typescript": "^7",
     "vitest": "^4.1.12"
   }
 }
